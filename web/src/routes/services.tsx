@@ -61,8 +61,8 @@ export function ServicesPage() {
     const k = s.group || 'other'
     groups.set(k, [...(groups.get(k) ?? []), s])
   }
-  const order = ['ims', 'hss', 'media', 'data', 'host', 'management']
-  const groupTitle: Record<string, string> = { ims: 'IMS core', hss: 'Subscriber data', media: 'Media', data: 'Databases', host: 'Host', management: 'EasyIMS' }
+  const order = ['ims', 'hss', 'media', 'pstn', 'sms', 'data', 'host', 'monitoring', 'management']
+  const groupTitle: Record<string, string> = { ims: 'IMS core', hss: 'Subscriber data', media: 'Media', pstn: 'PSTN Breakout', sms: 'SMS', data: 'Databases', host: 'Host', monitoring: 'Monitoring', management: 'EasyIMS' }
 
   return (
     <Page>
@@ -111,12 +111,13 @@ export function ServicesPage() {
                   <tbody>
                     {list.map((s) => (
                       <tr key={s.name} className="hover:bg-surface-2/60">
-                        <Td>
+                        {/* Truncates within the header's 34%, so long unit names and descriptions leave the actions in the card. */}
+                        <Td className="max-w-0">
                           <div className="flex items-center gap-2.5">
                             <Dot tone={serviceTone(s)} pulse={s.active_state === 'activating'} />
                             <div className="min-w-0">
-                              <p className="mono truncate text-[12.5px] text-fg">{s.name}</p>
-                              <p className="truncate text-[12px] text-fg-subtle">{s.description || s.title}</p>
+                              <p className="mono truncate text-[12.5px] text-fg" title={s.name}>{s.name}</p>
+                              <p className="truncate text-[12px] text-fg-subtle" title={s.description || s.title}>{s.description || s.title}</p>
                             </div>
                           </div>
                         </Td>

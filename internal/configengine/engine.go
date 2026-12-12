@@ -25,6 +25,7 @@ import (
 
 	"github.com/paulmataruso/easyims/internal/agentapi"
 	"github.com/paulmataruso/easyims/internal/audit"
+	"github.com/paulmataruso/easyims/internal/catalog"
 	"github.com/paulmataruso/easyims/internal/cfgformat"
 	"github.com/paulmataruso/easyims/internal/jobs"
 	"github.com/paulmataruso/easyims/internal/secretstore"
@@ -38,6 +39,7 @@ var (
 	ErrNoChanges        = errors.New("the draft has no changes")
 	ErrConflict         = errors.New("the live file changed since the draft was started")
 	ErrValidation       = errors.New("validation failed")
+	ErrReservedSecret   = errors.New("reserved secret")
 )
 
 // Agent is the subset of the agent client the engine uses.
@@ -104,7 +106,7 @@ type ManagedFile struct {
 	Path     string `json:"path"`
 	Rel      string `json:"rel"`
 	Language string `json:"language"`
-	Format   string `json:"format,omitempty"` // "kamailio" | "yaml" | "ini" | "" (Advanced only)
+	Format   string `json:"format,omitempty"` // "kamailio" | "yaml" | "ini" | "redis" | "env" | "" (Advanced only)
 	Exists   bool   `json:"exists"`
 	Size     int64  `json:"size"`
 	// Drift is true when the live file differs from the latest recorded
@@ -180,12 +182,12 @@ func (e *Engine) Files(ctx context.Context, name string) ([]ManagedFile, error) 
 	out := make([]ManagedFile, 0, len(live))
 	for _, f := range live {
 		mf := ManagedFile{Path: f.Path, Rel: e.rel(c, f.Path), Language: cfgformat.LanguageFor(f.Path), Exists: f.Exists, Size: f.Size}
-		if ff := cfgformat.ForPath(f.Path); ff != nil {
+		if ff := formatFor(c.Name, f.Path); ff != nil {
 			mf.Format = ff.Name()
 		}
 		if rev, err := e.latestRevision(ctx, name, f.Path); err == nil && rev != nil {
 			mf.LastRevision = rev.ID
-			mf.Drift = rev.RawSHA != "" && rev.RawSHA != f.SHA256
+			mf.Drift = rev.RawSHA != f.SHA256
 		}
 		if draft != nil {
 			_, mf.InDraft = draft.Files[f.Path]
@@ -217,18 +219,34 @@ func (e *Engine) readMasked(ctx context.Context, c Component, path string) (mask
 // FileContent is a file's live (masked) content plus its draft, if any.
 type FileContent struct {
 	ManagedFile
-	Live      string              `json:"live"`
-	LiveSHA   string              `json:"live_sha"`
-	Draft     *string             `json:"draft,omitempty"`
-	Settings  []cfgformat.Setting `json:"settings,omitempty"`
-	ParseErr  string              `json:"parse_error,omitempty"`
-	Secrets   []string            `json:"secrets,omitempty"`
-	Revisions []RevisionMeta      `json:"revisions,omitempty"`
+	Live     string              `json:"live"`
+	LiveSHA  string              `json:"live_sha"`
+	Draft    *string             `json:"draft,omitempty"`
+	Settings []cfgformat.Setting `json:"settings,omitempty"`
+	// Catalog is the settings-catalog view of the file (nil for files no
+	// catalog documents).
+	Catalog   *catalog.FileCatalog `json:"catalog,omitempty"`
+	ParseErr  string               `json:"parse_error,omitempty"`
+	Secrets   []string             `json:"secrets,omitempty"`
+	Revisions []RevisionMeta       `json:"revisions,omitempty"`
+}
+
+// FileOptions select optional parts of a file view.
+type FileOptions struct {
+	// AllModules lists the parameters of Kamailio modules the component
+	// doesn't load, besides those of the loaded ones.
+	AllModules bool
 }
 
 // File returns one file's content, draft and parsed settings (from the
 // draft when present, so both views show the same state).
 func (e *Engine) File(ctx context.Context, name, path string) (*FileContent, error) {
+	return e.FileWith(ctx, name, path, FileOptions{})
+}
+
+// FileWith is File with options. Parsed settings carry their settings-catalog
+// key, and Catalog lists the catalog settings the file doesn't set.
+func (e *Engine) FileWith(ctx context.Context, name, path string, opts FileOptions) (*FileContent, error) {
 	c, err := e.Component(name)
 	if err != nil {
 		return nil, err
@@ -244,7 +262,7 @@ func (e *Engine) File(ctx context.Context, name, path string) (*FileContent, err
 		ManagedFile: ManagedFile{Path: path, Rel: e.rel(c, path), Language: cfgformat.LanguageFor(path), Exists: fi.Exists, Size: fi.Size},
 		Live:        live, LiveSHA: fi.SHA256,
 	}
-	if f := cfgformat.ForPath(path); f != nil {
+	if f := formatFor(c.Name, path); f != nil {
 		out.Format = f.Name()
 	}
 	d, err := e.loadDraft(ctx, name)
@@ -260,7 +278,7 @@ func (e *Engine) File(ctx context.Context, name, path string) (*FileContent, err
 			effective = df.Content
 		}
 	}
-	if f := cfgformat.ForPath(path); f != nil {
+	if f := formatFor(c.Name, path); f != nil {
 		if st, err := f.Parse(effective); err != nil {
 			out.ParseErr = err.Error()
 		} else {
@@ -286,6 +304,9 @@ func (e *Engine) File(ctx context.Context, name, path string) (*FileContent, err
 				}
 			}
 			out.Settings = st
+			if err := e.attachCatalog(ctx, c, d, path, out, opts); err != nil {
+				return nil, err
+			}
 		}
 	}
 	out.Secrets = Placeholders(effective)
@@ -294,7 +315,12 @@ func (e *Engine) File(ctx context.Context, name, path string) (*FileContent, err
 		out.Revisions = revs
 		if len(revs) > 0 {
 			out.LastRevision = revs[0].ID
-			out.Drift = revs[0].RawSHA != "" && revs[0].RawSHA != fi.SHA256
+		}
+		for _, r := range revs {
+			if r.Restorable { // the newest recorded state of the live file
+				out.Drift = r.RawSHA != fi.SHA256
+				break
+			}
 		}
 	}
 	return out, nil
@@ -378,6 +404,9 @@ func (e *Engine) PutDraftFile(ctx context.Context, name, path, content string, u
 	if ok, _ := e.managed(ctx, c, path); !ok {
 		return ErrUnknownFile
 	}
+	if err := checkPlaceholders(content); err != nil {
+		return err
+	}
 	if len(content) > 4<<20 {
 		return errors.New("file too large")
 	}
@@ -405,49 +434,68 @@ func (e *Engine) PutDraftFile(ctx context.Context, name, path, content string, u
 	return e.saveDraft(ctx, d, userID)
 }
 
-// ApplySettings edits settings in the draft (GUI view).
-func (e *Engine) ApplySettings(ctx context.Context, name, path string, changes []cfgformat.Change, userID uint64) (*FileContent, error) {
+// ErrSecretPermission: the change sets a secret, which needs the permission
+// to change secrets.
+var ErrSecretPermission = errors.New("this change sets a secret, which needs the config.advanced permission")
+
+// ApplySettings edits settings in the draft (GUI view). A change with
+// Create adds a setting the file doesn't have yet; its kind, section, name
+// and type are taken from the settings catalog when the client omits them.
+// A change with Secret carries a new secret value: it is stored in the
+// secret store and only its placeholder goes into the draft (as is any
+// secret-looking value typed into an ordinary field). Storing secrets needs
+// canSetSecrets. It returns the updated file and the names of the secrets
+// it stored.
+func (e *Engine) ApplySettings(ctx context.Context, name, path string, changes []cfgformat.Change, userID uint64, canSetSecrets bool, opts FileOptions) (*FileContent, []string, error) {
 	c, err := e.Component(name)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if ok, _ := e.managed(ctx, c, path); !ok {
-		return nil, ErrUnknownFile
+		return nil, nil, ErrUnknownFile
 	}
-	f := cfgformat.ForPath(path)
+	f := formatFor(c.Name, path)
 	if f == nil {
-		return nil, errors.New("this file has no GUI settings view; use Advanced mode")
-	}
-	for _, ch := range changes {
-		if strings.Contains(ch.Value, "«secret:") {
-			return nil, errors.New("secret placeholders can't be edited here; change the secret instead")
-		}
+		return nil, nil, errors.New("this file has no GUI settings view; use Advanced mode")
 	}
 	d, err := e.loadDraft(ctx, name)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if d == nil {
 		d = &Draft{Component: name, Files: map[string]DraftFile{}}
 	}
+	live, fi, err := e.readMasked(ctx, c, path)
+	if err != nil {
+		return nil, nil, err
+	}
 	df, ok := d.Files[path]
 	if !ok {
-		live, fi, err := e.readMasked(ctx, c, path)
-		if err != nil {
-			return nil, err
-		}
 		df = DraftFile{Content: live, BaseRawSHA: fi.SHA256}
 	}
-	newContent, err := f.Apply(df.Content, changes)
+	newContent, secrets, err := settingsEdit(c.Name, path, f, df.Content, live, changes)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	if len(secrets) > 0 && !canSetSecrets {
+		// Typed into an ordinary field, a password would become a secret.
+		return nil, nil, ErrSecretPermission
+	}
+	names := make([]string, 0, len(secrets))
+	for n, v := range secrets {
+		if _, err := e.secrets.Put(ctx, n, v, "set in the settings view of "+path); err != nil {
+			return nil, nil, fmt.Errorf("store secret %s: %w", n, err)
+		}
+		names = append(names, n)
+	}
+	sort.Strings(names)
 	df.Content = newContent
 	d.Files[path] = df
 	if err := e.saveDraft(ctx, d, userID); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return e.File(ctx, name, path)
+	fc, err := e.FileWith(ctx, name, path, opts)
+	return fc, names, err
 }
 
 // DiscardDraft drops the whole draft, or one file of it.
@@ -468,4 +516,165 @@ func (e *Engine) publish(component, typ string, data any) {
 	if e.hub != nil {
 		e.hub.Publish(ws.Event{Topic: "config:" + component, Type: typ, Data: data})
 	}
+}
+
+// Reserve marks components busy so that applies are refused and the
+// external-change watcher skips them while another workflow (such as IMS
+// provisioning) writes their files. Call the returned function when done.
+func (e *Engine) Reserve(names ...string) (func(), error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, n := range names {
+		if e.applying[n] {
+			return nil, fmt.Errorf("%s: a configuration change is already running", n)
+		}
+	}
+	for _, n := range names {
+		e.applying[n] = true
+	}
+	return func() {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		for _, n := range names {
+			delete(e.applying, n)
+		}
+	}, nil
+}
+
+// RecordWrite stores a revision for a file another workflow wrote. Content
+// must already carry secret placeholders (not values).
+func (e *Engine) RecordWrite(ctx context.Context, component, path, content, rawSHA, source, author string, authorID uint64, reason string) error {
+	return e.record(ctx, revisionInsert{component: component, path: path, content: content, rawSHA: rawSHA,
+		source: source, author: author, authorID: authorID, reason: reason})
+}
+
+// RecordDelete stores the removal of a file another workflow deleted.
+func (e *Engine) RecordDelete(ctx context.Context, component, path, source, author string, authorID uint64, reason string) error {
+	return e.record(ctx, revisionInsert{component: component, path: path, deleted: true,
+		source: source, author: author, authorID: authorID, reason: reason})
+}
+
+func (e *Engine) record(ctx context.Context, ins revisionInsert) error {
+	if _, err := e.Component(ins.component); err != nil {
+		return err
+	}
+	if ins.deleted || ((ins.source == SourceExternal || ins.source == SourceInitial) && ins.rawSHA != "") {
+		// Saving what was live before a change, or a removal: nothing to
+		// save if the history already has that state.
+		last, err := e.latestRevision(ctx, ins.component, ins.path)
+		if err != nil {
+			return err
+		}
+		if (ins.deleted && (last == nil || last.Deleted)) || (!ins.deleted && last != nil && last.RawSHA == ins.rawSHA) {
+			e.mu.Lock()
+			e.rawSHA[ins.path] = ins.rawSHA
+			e.mu.Unlock()
+			return nil
+		}
+	}
+	// Files a job writes form one change set per component, so the
+	// component's history shows the deployment as one version. What was
+	// live before (external, initial) stays a version of its own.
+	if job := jobs.JobID(ctx); job != 0 && ins.source != SourceExternal && ins.source != SourceInitial {
+		id, err := e.jobChange(ctx, ins.component, job, ins.author, ins.authorID, ins.reason)
+		if err != nil {
+			return err
+		}
+		ins.changeID = &id
+	}
+	if _, err := insertRevision(ctx, e.db, ins); err != nil {
+		return err
+	}
+	e.mu.Lock()
+	e.rawSHA[ins.path] = ins.rawSHA
+	e.mu.Unlock()
+	e.publish(ins.component, "provisioned", map[string]any{"path": ins.path})
+	return nil
+}
+
+// RecordedFile is a file another workflow wrote: its content with secret
+// placeholders and the raw file's sha256.
+type RecordedFile struct {
+	Path    string
+	Content string
+	RawSHA  string
+}
+
+// RecordChange records files another page of EasyIMS wrote (such as the
+// host time settings) as one change set, like a GUI apply: one version of
+// the component. Files already recorded as they are are skipped.
+func (e *Engine) RecordChange(ctx context.Context, component string, files []RecordedFile, author string, authorID uint64, reason string) error {
+	if _, err := e.Component(component); err != nil {
+		return err
+	}
+	var todo []RecordedFile
+	for _, f := range files {
+		last, err := e.latestRevision(ctx, component, f.Path)
+		if err != nil {
+			return err
+		}
+		if last == nil || last.RawSHA != f.RawSHA {
+			todo = append(todo, f)
+		}
+	}
+	if len(todo) == 0 {
+		return nil
+	}
+	tx, err := e.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var job any
+	if j := jobs.JobID(ctx); j != 0 {
+		job = j
+	}
+	res, err := tx.ExecContext(ctx, `INSERT INTO config_changes (component, status, author_id, author_name, reason, job_id) VALUES (?,?,?,?,?,?)`,
+		component, "applied", nullID(authorID), author, reason, job)
+	if err != nil {
+		return err
+	}
+	n, _ := res.LastInsertId()
+	changeID := uint64(n)
+	for _, f := range todo {
+		if _, err := insertRevision(ctx, tx, revisionInsert{component: component, path: f.Path, content: f.Content, rawSHA: f.RawSHA,
+			source: SourceEasyIMS, author: author, authorID: authorID, reason: reason, changeID: &changeID}); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	e.mu.Lock()
+	for _, f := range todo {
+		e.rawSHA[f.Path] = f.RawSHA
+	}
+	e.mu.Unlock()
+	e.publish(component, "provisioned", map[string]any{"files": len(todo)})
+	return nil
+}
+
+// StatusDeployed is the status of a change set another workflow (an IMS
+// deployment) wrote.
+const StatusDeployed = "deployed"
+
+// jobChange returns the change set grouping the files a job writes to a
+// component, creating it on first use.
+func (e *Engine) jobChange(ctx context.Context, component string, jobID uint64, author string, authorID uint64, reason string) (uint64, error) {
+	var id uint64
+	err := e.db.QueryRowContext(ctx, `SELECT id FROM config_changes WHERE component = ? AND job_id = ? AND status = ? ORDER BY id LIMIT 1`,
+		component, jobID, StatusDeployed).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	res, err := e.db.ExecContext(ctx, `INSERT INTO config_changes (component, status, author_id, author_name, reason, job_id) VALUES (?,?,?,?,?,?)`,
+		component, StatusDeployed, nullID(authorID), author, reason, jobID)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.LastInsertId()
+	return uint64(n), nil
 }

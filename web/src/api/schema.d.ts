@@ -47,8 +47,62 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in with username, password and (if enabled) a TOTP code */
+        /**
+         * Sign in with username and password
+         * @description Signs in, or returns an MFA challenge when the account has a passkey or an authenticator app: finish with /auth/login/passkey or /auth/login/totp.
+         */
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish signing in with a passkey */
+        post: operations["loginPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Passkey options for the second sign-in step */
+        post: operations["loginPasskeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish signing in with an authenticator-app code */
+        post: operations["loginTOTP"];
         delete?: never;
         options?: never;
         head?: never;
@@ -89,6 +143,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/passkey-signin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in with a passkey alone (it must verify the user) */
+        post: operations["passkeySignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkey-signin/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start signing in with a passkey alone */
+        post: operations["passkeySignInOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish adding a passkey */
+        post: operations["addPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start adding a passkey (re-enter your password) */
+        post: operations["beginPasskeyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename one of your passkeys */
+        patch: operations["renamePasskey"];
+        trace?: never;
+    };
+    "/auth/passkeys/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove one of your passkeys (re-enter your password) */
+        post: operations["deletePasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password": {
         parameters: {
             query?: never;
@@ -100,6 +256,58 @@ export interface paths {
         put?: never;
         /** Change your own password (ends your other sessions) */
         post: operations["changeOwnPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sign-in policy */
+        get: operations["getSignInPolicy"];
+        /** Change the sign-in policy */
+        put: operations["setSignInPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your sign-in methods: passkeys and authenticator app */
+        get: operations["getSecurity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sign-in-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How users can sign in on this address */
+        get: operations["getSignInOptions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -132,7 +340,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm two-factor enrolment with a code */
+        /** Turn on the authenticator app with a code (re-enter your password) */
         post: operations["confirmTOTP"];
         delete?: never;
         options?: never;
@@ -151,6 +359,23 @@ export interface paths {
         put?: never;
         /** Turn off two-factor authentication (re-enter your password) */
         post: operations["disableTOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config/catalog/{project}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings catalog of a project: every setting with type, default, docs and impact */
+        get: operations["getCatalog"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -328,6 +553,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/config/components/{component}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Roll a file or the whole component back: validate, write, restart/reload, verify; restores automatically on failure */
+        post: operations["rollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config/components/{component}/rollback/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Diff the live files against a revision or version, validate it and list what needs confirming; changes nothing */
+        post: operations["previewRollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config/components/{component}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Component versions: the configuration after each apply, deployment, rollback or external change */
+        get: operations["listVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/config/revisions/{id}": {
         parameters: {
             query?: never;
@@ -356,6 +632,320 @@ export interface paths {
         put?: never;
         /** Load a revision into the draft for review and apply */
         post: operations["restoreRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version history of a group of settings, newest first
+         * @description site: the deployed IMS configuration (every IMS or PSTN deployment, service-address change and rollback); network: each confirmed network model; tracing, logship, auth, packetcore: each saved value. Reading needs the permission of the page showing the settings.
+         */
+        get: operations["listHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/{kind}/versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A version's settings (secrets redacted), the version before it and the settings in force */
+        get: operations["getHistoryVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/{kind}/versions/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What rolling back to a version would do, checked as saving it would be; nothing is changed */
+        post: operations["previewHistoryRollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/{kind}/versions/{id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roll back to a version
+         * @description Checked again exactly as previewed (pass the preview's expect). The IMS configuration and the network roll back as a change that is reverted unless confirmed before its deadline (confirm it like any service-address or network change); the other settings are saved at once and recorded as a new version.
+         */
+        post: operations["rollbackHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Service addresses: the host address each IMS component listens on, the host's addresses and the last change */
+        get: operations["getBindings"];
+        /** Save service-address changes to the site draft (never deploys); refused when an address is invalid, not on this host or clashes */
+        put: operations["saveBindings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deploy the saved service addresses with their firewall rules; rolled back unless confirmed before the deadline */
+        post: operations["applyBindings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check service-address changes against the saved site without saving them */
+        post: operations["checkBindings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What applying the saved service addresses changes: addresses, firewall rules opened and closed, and risks (no side effects) */
+        post: operations["reviewBindings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings/tx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last service-address change and its confirmation state */
+        get: operations["getBindingsTx"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings/tx/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep a pending service-address change */
+        post: operations["confirmBindingsTx"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/bindings/tx/{id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Roll a pending service-address change back now */
+        post: operations["revertBindingsTx"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/deploy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create databases, write all IMS configuration and start the services; restores the previous files on failure */
+        post: operations["deployIMS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live state of every IMS function: services, registrations, Diameter peers, media and DNS names */
+        get: operations["getIMSHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traffic at a glance: registered UEs, calls, media sessions, recent errors and IPsec SAs, with a one-hour trend */
+        get: operations["getIMSOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** IMS site settings, host addresses and installed software */
+        get: operations["getIMSSite"];
+        /** Save the wizard's site settings without deploying */
+        put: operations["saveIMSSite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/site/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The DNS names a site defines (no side effects) */
+        post: operations["imsSiteNames"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/site/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render the configuration and compare it with the live files */
+        post: operations["previewIMSSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ims/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deployed-configuration history: every IMS or PSTN deployment, service-address change and rollback, newest first */
+        get: operations["listSiteVersions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -396,6 +986,468 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A job's detailed event log (oldest first; page with after) */
+        get: operations["getJobEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The configuration files a job wrote, removed or left unchanged (without content) */
+        get: operations["getJobFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/files/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A file a job changed, with its content before and after (secrets as placeholders) */
+        get: operations["getJobFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a job's full log as text (with diffs of the files it changed for users who may read configuration) */
+        get: operations["downloadJobLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The central log: entries of every function, filtered, newest page by default (secrets redacted). Follow live over the WebSocket topic logs:?<filter>. */
+        get: operations["queryLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Log shipping destinations with their status */
+        get: operations["listLogDestinations"];
+        put?: never;
+        /** Add a log shipping destination (EasyIMS generates its SSH key pair) */
+        post: operations["createLogDestination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A log shipping destination */
+        get: operations["getLogDestination"];
+        /** Change a log shipping destination (a new host or port clears the accepted host key) */
+        put: operations["updateLogDestination"];
+        post?: never;
+        /** Remove a log shipping destination and its key pair */
+        delete: operations["deleteLogDestination"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations/{id}/host-key/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin the destination's host key; the server must still present the key with this fingerprint */
+        post: operations["acceptLogDestinationHostKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations/{id}/host-key/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect to the destination and show its SSH host key (nothing is stored) */
+        post: operations["fetchLogDestinationHostKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations/{id}/rotate-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the destination's SSH key pair (add the new public key to the remote before the next run) */
+        post: operations["rotateLogDestinationKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations/{id}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ship now instead of waiting for the interval (runs in the background) */
+        post: operations["shipLogDestination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/destinations/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect with the pinned host key and the destination's key, and write a test file */
+        post: operations["testLogDestination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the entries matching a filter as JSON lines or syslog-style text */
+        get: operations["exportLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/functions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Log sources grouped by function */
+        get: operations["listLogFunctions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Network model and live state */
+        get: operations["getNetwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a network model; it is reverted unless confirmed before the deadline */
+        post: operations["applyNetwork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a network model and show the file changes (no side effects) */
+        post: operations["previewNetwork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent network changes, newest first */
+        get: operations["listNetworkTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/transactions/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep a pending network change */
+        post: operations["confirmNetwork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/transactions/{id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revert a pending network change now */
+        post: operations["revertNetwork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/observability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring: Prometheus scrape targets, Grafana and the provisioned dashboards */
+        get: operations["getObservability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open5gs/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The saved Open5GS MongoDB connection */
+        get: operations["getOpen5GSConnection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open5gs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the chosen Open5GS subscribers in the HSS; keys go from Open5GS straight to the HSS */
+        post: operations["importOpen5GS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open5gs/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the subscribers in Open5GS (read-only) and compare them with the HSS */
+        post: operations["scanOpen5GS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/packet-core": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The packet core connection: profile, the core requirements sheet and the last check run */
+        get: operations["getPacketCore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/packet-core/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify the connection from the IMS side: routes, addresses, an Rx capabilities exchange with the PCRF and PCF discovery through the SCP. Changes nothing on the core */
+        post: operations["checkPacketCore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/packet-core/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the core type, access types and confirmed manual requirements */
+        put: operations["putPacketCoreProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/permissions": {
         parameters: {
             query?: never;
@@ -407,6 +1459,75 @@ export interface paths {
         get: operations["listPermissions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pstn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PSTN gateway settings: carriers, routes, numbers and short codes (passwords are never returned) */
+        get: operations["getPSTN"];
+        /** Save the PSTN gateway settings without deploying; a carrier password given here is stored encrypted */
+        put: operations["savePSTN"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pstn/deploy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deploy the saved settings. A change to the PSTN gateway alone reloads it and leaves the IMS running */
+        post: operations["deployPSTN"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pstn/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live PSTN gateway state: calls and each carrier's registration and reachability */
+        get: operations["getPSTNStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pstn/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What the saved settings do with a dialled number: short code, emergency, a route and its carriers, or refused */
+        post: operations["testPSTNNumber"];
         delete?: never;
         options?: never;
         head?: never;
@@ -568,6 +1689,299 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SMS over IMS settings: the SMSC the S-CSCF relays SMS to, and the built-in SMSC's settings */
+        get: operations["getSMS"];
+        /** Save the SMS settings without deploying */
+        put: operations["saveSMS"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/delivery-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest delivery reports the SMSC recorded */
+        get: operations["listSMSDeliveryReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/deploy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deploy the saved settings. A change to the built-in SMSC alone restarts it and leaves the IMS running */
+        post: operations["deploySMS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest messages, without their text */
+        get: operations["listSMSMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One message, without its text */
+        get: operations["getSMSMessage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/messages/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One message with its text. Every reveal is written to the audit log (without the text) */
+        post: operations["revealSMSMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages waiting for delivery (next retry first), without their text */
+        get: operations["listSMSQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/queue/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a waiting message; it is not delivered */
+        delete: operations["cancelSMSMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/queue/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try to deliver a waiting message now */
+        post: operations["retrySMSMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscribers the SMSC can deliver to over IMS (from the S-CSCF's third-party REGISTER) */
+        get: operations["listSMSRegistrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The built-in SMSC's live state: messages waiting, delivered and failed, and subscribers registered for SMS */
+        get: operations["getSMSStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test message: EasyIMS hands it to the SMSC over SMPP, as an application would */
+        post: operations["sendSMSTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscribers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** IMS subscribers in the HSS */
+        get: operations["listSubscribers"];
+        put?: never;
+        /** Add a subscriber to the HSS (keys are written to the HSS only) */
+        post: operations["createSubscriber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscribers/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** APNs, roaming rules and iFC/Sh templates a subscriber can use */
+        get: operations["getSubscriberOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscribers/{imsi}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything the HSS holds about a subscriber (never key material; secrets only as set/not set) */
+        get: operations["getSubscriber"];
+        put?: never;
+        post?: never;
+        /** Remove a subscriber from the HSS */
+        delete: operations["deleteSubscriber"];
+        options?: never;
+        head?: never;
+        /** Change subscriber fields; only fields that differ are written, and a partly failed change is undone */
+        patch: operations["updateSubscriber"];
+        trace?: never;
+    };
+    "/subscribers/{imsi}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace K/OPc (SIM swap); the values are written to the HSS only */
+        put: operations["setSubscriberKeys"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscribers/{imsi}/sim-secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace or clear the SIM's PINs, PUKs, ADM1 and OTA keys; the values are written to the HSS only */
+        put: operations["setSubscriberSIMSecrets"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system": {
         parameters: {
             query?: never;
@@ -579,6 +1993,110 @@ export interface paths {
         get: operations["getSystem"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the hostname and/or timezone */
+        put: operations["putHostSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time sources, chrony's state, timezone and hostname */
+        get: operations["getHostTime"];
+        /** Set the time sources; chrony checks the configuration, restarts, and the previous one comes back if it fails */
+        put: operations["putHostTime"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/timezones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timezones the host knows */
+        get: operations["listTimezones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/tls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The UI's TLS certificate and the appliance CA */
+        get: operations["getTLS"];
+        /** Install your own certificate and key (checked, then served immediately) */
+        put: operations["uploadTLS"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/tls/ca.pem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The appliance CA certificate, to install as trusted in browsers */
+        get: operations["downloadCA"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/tls/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the UI certificate with one from the appliance CA (served immediately, no restart) */
+        post: operations["issueTLS"];
         delete?: never;
         options?: never;
         head?: never;
@@ -615,6 +2133,194 @@ export interface paths {
         post?: never;
         /** Revoke an API token */
         delete: operations["revokeToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/captures/{id}/pcap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a packet capture as pcap (frames were masked by the agent before they were stored) */
+        get: operations["getTraceCapturePcap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/dialogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traced calls, registrations and other dialogs, newest first */
+        get: operations["listTraceDialogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/dialogs/{id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where and why a call or registration failed, the path it took and the logs of the units involved */
+        get: operations["getTraceAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/dialogs/{id}/flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dialog's ladder: participants labelled with IMS functions and messages, with related Diameter interleaved */
+        get: operations["getTraceFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/dialogs/{id}/pcap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a dialog (with related Diameter) as pcap, built from the stored masked messages */
+        get: operations["getTraceDialogPcap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete every stored trace message */
+        delete: operations["clearTrace"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One message: raw text and decoded fields (keys and authentication vectors are masked) */
+        get: operations["getTraceMessage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace retention */
+        get: operations["getTraceSettings"];
+        /** Set trace retention (message count and age) */
+        put: operations["putTraceSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start tracing: switch Kamailio siptrace on (at runtime, no restart) and/or start a masked packet capture */
+        post: operations["startTrace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SIP trace: session, siptrace state per CSCF, HEP collector, captures and storage */
+        get: operations["getTraceStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trace/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop tracing (collected messages are kept) */
+        post: operations["stopTrace"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -657,6 +2363,26 @@ export interface paths {
         patch: operations["updateUser"];
         trace?: never;
     };
+    "/users/{id}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a user's passkeys and authenticator app (lost device)
+         * @description Also ends the user's sessions. With two-factor sign-in required, they set up a new method at their next sign-in.
+         */
+        post: operations["resetUserMFA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{id}/password": {
         parameters: {
             query?: never;
@@ -695,6 +2421,64 @@ export interface components {
             user_id: number;
             username: string;
         };
+        APNInfo: {
+            apn: string;
+            /** Format: int64 */
+            apn_ambr_dl: number;
+            /** Format: int64 */
+            apn_ambr_ul: number;
+            /** Format: int64 */
+            apn_id: number;
+            arp_preemption_capability: boolean | null;
+            arp_preemption_vulnerability: boolean | null;
+            /** Format: int64 */
+            arp_priority: number | null;
+            charging_characteristics: string | null;
+            /**
+             * Format: int64
+             * @description 0 IPv4, 1 IPv6, 2 IPv4v6, 3 IPv4 or IPv6
+             */
+            ip_version: number | null;
+            pgw_address: string | null;
+            /** Format: int64 */
+            qci: number | null;
+            sgw_address: string | null;
+        };
+        AUCRecord: {
+            /** @description 2G algorithm: 1 COMP128v1, 2 COMP128v2, 3 COMP128v3, other: 2G values derived from Milenage */
+            algo: string | null;
+            /** @description Authentication management field */
+            amf: string;
+            /** Format: int64 */
+            auc_id: number;
+            batch_name: string | null;
+            esim: boolean | null;
+            iccid: string | null;
+            imsi: string | null;
+            last_modified: string | null;
+            /** @description LPA activation code / URL for the eSIM */
+            lpa: string | null;
+            misc1: string | null;
+            misc2: string | null;
+            misc3: string | null;
+            misc4: string | null;
+            sim_vendor: string | null;
+            /**
+             * Format: int64
+             * @description Authentication sequence number; pyHSS advances it by 100 per batch of vectors
+             */
+            sqn: number | null;
+        };
+        AcceptHostKeyInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AcceptHostKeyInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The SHA256 fingerprint the administrator verified */
+            fingerprint: string;
+        };
         ActionInputBody: {
             /**
              * Format: uri
@@ -705,6 +2489,112 @@ export interface components {
             /** @enum {string} */
             action: "start" | "stop" | "restart" | "reload" | "enable" | "disable";
             reason?: string;
+        };
+        AddPasskeyInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddPasskeyInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The PublicKeyCredential as JSON (binary fields base64url), as from toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+            flow: string;
+            /** @description A name to tell your passkeys apart, e.g. the device */
+            name?: string;
+        };
+        AddressOption: {
+            address: string;
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            interface: string;
+            /** Format: int64 */
+            prefix: number;
+            up: boolean;
+        };
+        AddressReview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddressReview.json
+             */
+            readonly $schema?: string;
+            changes: components["schemas"]["BindingDiff"][];
+            firewall: components["schemas"]["NetworkFirewallPlan"];
+            problems: string[];
+            site: components["schemas"]["Site"];
+            warnings: string[];
+        };
+        AddressTx: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddressTx.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            actor_id?: number;
+            actor_name: string;
+            /** Format: int64 */
+            apply_job?: number;
+            auto_reverted: boolean;
+            changes: components["schemas"]["BindingDiff"][];
+            /** Format: date-time */
+            created: string;
+            /** Format: date-time */
+            deadline?: string;
+            /** Format: date-time */
+            finished?: string;
+            id: string;
+            reason?: string;
+            /** Format: int64 */
+            restores?: number;
+            /** Format: int64 */
+            rollback_job?: number;
+            /** Format: int64 */
+            rollback_to?: number;
+            /** @enum {string} */
+            status: "applying" | "pending" | "committed" | "rolling_back" | "rolled_back" | "failed" | "rollback_failed";
+            summary: string;
+            /** Format: int64 */
+            timeout_sec: number;
+        };
+        ApplyBodyBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ApplyBodyBody.json
+             */
+            readonly $schema?: string;
+            /** @description The preview's warnings were shown and accepted */
+            acknowledge?: boolean;
+            model: components["schemas"]["NetworkModel"];
+            /**
+             * Format: int64
+             * @description Seconds to confirm before the change is reverted
+             * @default 180
+             */
+            timeout_sec: number;
+        };
+        ApplyInBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ApplyInBody.json
+             */
+            readonly $schema?: string;
+            /** @description The review's warnings were shown and accepted */
+            acknowledge?: boolean;
+            /** @description Files where the new configuration replaces your conflicting edits */
+            overwrite?: string[];
+            /**
+             * Format: int64
+             * @description Seconds to confirm before the change is rolled back
+             * @default 180
+             */
+            timeout_sec: number;
         };
         ApplyInputBody: {
             /**
@@ -727,12 +2617,266 @@ export interface components {
             /** Format: int64 */
             job_id: number;
         };
+        BeginPasskeyInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/BeginPasskeyInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Your password, to confirm it's you */
+            password: string;
+        };
+        BindingChange: {
+            /** @description New address; blank makes an inheriting slot follow its parent again */
+            address?: string;
+            /** @description New address list for multi-address slots (DNS); [] for none */
+            addresses?: string[];
+            id: string;
+            /** Format: int64 */
+            port?: number;
+            /** @description Public (NAT) address; blank for none */
+            public?: string;
+        };
+        BindingDiff: {
+            face: string;
+            from: string;
+            purpose: string;
+            slot: string;
+            to: string;
+        };
+        BindingHost: {
+            address: string;
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            interface: string;
+            /** @description The interface carries the web UI's address or the address this browser connected to */
+            management: boolean;
+            /** Format: int64 */
+            prefix: number;
+            up: boolean;
+        };
+        BindingIssue: {
+            message: string;
+            /** @enum {string} */
+            severity: "error" | "warning";
+            slot: string;
+        };
+        BindingSlot: {
+            active: boolean;
+            address: string;
+            addresses?: string[];
+            component: string;
+            /** @description The address can be changed here */
+            editable: boolean;
+            /** @enum {string} */
+            face: "ue" | "core" | "carrier" | "oam" | "internal";
+            follows?: string;
+            id: string;
+            inherit?: string;
+            inherited: boolean;
+            /** @description The component answers on several addresses */
+            multi: boolean;
+            note?: string;
+            /** Format: int64 */
+            port?: number;
+            port_editable: boolean;
+            /** @description Ports for display and checks, such as 5060, 20000-30000 or 5100-5109,6100-6109 */
+            ports: string;
+            /** @description udp, tcp, tls, sctp, esp joined with + */
+            proto: string;
+            public?: string;
+            public_label?: string;
+            public_supported: boolean;
+            purpose: string;
+        };
+        BindingsBodyBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/BindingsBodyBody.json
+             */
+            readonly $schema?: string;
+            changes: components["schemas"]["BindingChange"][];
+        };
+        BindingsState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/BindingsState.json
+             */
+            readonly $schema?: string;
+            /** @description The host address this browser connected to */
+            browser_address: string;
+            deployed: boolean;
+            hosts: components["schemas"]["BindingHost"][];
+            issues: components["schemas"]["BindingIssue"][];
+            site_problems: string[];
+            slots: components["schemas"]["BindingSlot"][];
+            tx?: components["schemas"]["AddressTx"];
+            unapplied: components["schemas"]["BindingDiff"][];
+        };
+        BindingsTx: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/BindingsTx.json
+             */
+            readonly $schema?: string;
+            tx?: components["schemas"]["AddressTx"];
+        };
+        Candidate: {
+            ims: boolean;
+            imsi: string;
+            /** @description Already in the IMS HSS */
+            in_hss: boolean;
+            key_type: string;
+            msisdns: string[];
+            problem?: string;
+        };
+        CaptureInfo: {
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            dropped: number;
+            /** Format: date-time */
+            ends: string;
+            /** Format: date-time */
+            finished?: string;
+            /** Format: int64 */
+            frames: number;
+            hosts?: string[];
+            id: string;
+            interfaces: string[];
+            /** Format: int64 */
+            masked: number;
+            /** Format: int64 */
+            max_bytes: number;
+            ports: components["schemas"]["CapturePorts"][];
+            reason?: string;
+            /** Format: date-time */
+            started: string;
+            state: string;
+        };
+        CapturePorts: {
+            /** Format: int64 */
+            from: number;
+            kind: string;
+            /** Format: int64 */
+            to: number;
+        };
+        Carrier: {
+            /** @enum {string} */
+            auth: "registration" | "ip";
+            auth_username?: string;
+            /** @description Local address for this trunk (from the host's addresses) */
+            bind_ip: string;
+            /** Format: int64 */
+            bind_port: number;
+            /** @description Codecs in preference order: ulaw, alaw, g722 */
+            codecs: string[];
+            contact_user?: string;
+            /** @enum {string} */
+            dtmf: "rfc4733" | "inband" | "info";
+            /** @enum {string} */
+            egress: "e164" | "international" | "national";
+            enabled: boolean;
+            /**
+             * Format: int64
+             * @description Registration expiry in seconds
+             */
+            expiry: number;
+            /** @description Public address when the trunk address is behind NAT */
+            external_ip?: string;
+            has_password?: boolean;
+            /** @description Carrier SIP servers, host or host:port */
+            hosts: string[];
+            /** @description Short name: lower-case letters, digits and '-' */
+            id: string;
+            /** @description Networks reached without NAT (CIDR), used with the public address */
+            local_nets?: string[];
+            /** @description Extra carrier source addresses (CIDR) besides its hosts */
+            match?: string[];
+            /**
+             * Format: int64
+             * @description Simultaneous calls; 0 means no limit
+             */
+            max_channels: number;
+            name: string;
+            /** @description Write-only; stored encrypted */
+            password?: string;
+            /**
+             * Format: int64
+             * @description Seconds between OPTIONS keepalives; 0 turns them off
+             */
+            qualify: number;
+            realm?: string;
+            /** @description Registrar URI when it differs from the first host, such as sip:reg.example.com */
+            registrar?: string;
+            /** @description Encrypt media (SDES); needs TLS */
+            srtp: boolean;
+            /** @description Digits put in front of every number sent to this carrier */
+            tech_prefix?: string;
+            /** @enum {string} */
+            transport: "udp" | "tcp" | "tls";
+            /** @description Send the caller's identity, marked private, on calls that withhold it */
+            trusted_identity: boolean;
+            username?: string;
+        };
+        CarrierStatus: {
+            auth: string;
+            /** Format: int64 */
+            channels: number;
+            detail: string;
+            enabled: boolean;
+            id: string;
+            name: string;
+            reachable?: string;
+            registration?: string;
+            /** Format: double */
+            rtt_ms?: number;
+            /**
+             * @description Summary for the GUI
+             * @enum {string}
+             */
+            state: "ok" | "warn" | "down" | "off";
+        };
+        CatalogDocs: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CatalogDocs.json
+             */
+            readonly $schema?: string;
+            entries: components["schemas"]["Entry"][];
+            project: string;
+            sources: string[];
+            title: string;
+            version: string;
+        };
+        CertInfo: {
+            /** Format: int64 */
+            chain_length: number;
+            dns_names: string[];
+            /** @description SHA-256 of the DER certificate */
+            fingerprint: string;
+            ips: string[];
+            issuer: string;
+            /** Format: date-time */
+            not_after: string;
+            /** Format: date-time */
+            not_before: string;
+            /** @enum {string} */
+            source: "internal-ca" | "self-signed" | "uploaded";
+            subject: string;
+        };
         Change: {
             create?: boolean;
             enabled: boolean;
             key: string;
             kind?: string;
             name?: string;
+            secret?: boolean;
             section?: string;
             type?: string;
             value: string;
@@ -749,6 +2893,72 @@ export interface components {
             reason: string;
             revisions?: components["schemas"]["RevisionMeta"][];
             status: string;
+        };
+        ChangedFile: {
+            /** @enum {string} */
+            action: "created" | "modified" | "removed" | "unchanged";
+            /** Format: int64 */
+            added: number;
+            component?: string;
+            content_kept: boolean;
+            /** Format: int64 */
+            id: number;
+            language: string;
+            mode?: string;
+            note?: string;
+            owner?: string;
+            path: string;
+            phase?: string;
+            /** Format: int64 */
+            removed: number;
+            reverted?: boolean;
+            /** Format: int64 */
+            seq: number;
+            sha_after?: string;
+            sha_before?: string;
+            /** Format: int64 */
+            size_after?: number;
+            /** Format: int64 */
+            size_before?: number;
+            /** Format: date-time */
+            ts: string;
+        };
+        ChangedFileContent: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ChangedFileContent.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            action: "created" | "modified" | "removed" | "unchanged";
+            /** Format: int64 */
+            added: number;
+            after: string;
+            before: string;
+            component?: string;
+            content_kept: boolean;
+            /** Format: int64 */
+            id: number;
+            language: string;
+            mode?: string;
+            note?: string;
+            owner?: string;
+            path: string;
+            phase?: string;
+            /** Format: int64 */
+            removed: number;
+            reverted?: boolean;
+            /** Format: int64 */
+            seq: number;
+            sha_after?: string;
+            sha_before?: string;
+            /** Format: int64 */
+            size_after?: number;
+            /** Format: int64 */
+            size_before?: number;
+            /** Format: date-time */
+            ts: string;
         };
         ComponentInfo: {
             /**
@@ -770,6 +2980,144 @@ export interface components {
             title: string;
             units: string[];
             validator?: string;
+        };
+        ComponentVersion: {
+            author_name: string;
+            /** Format: int64 */
+            change_id?: number;
+            /** Format: date-time */
+            created_at: string;
+            current: boolean;
+            files: components["schemas"]["VersionFile"][];
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            job_id?: number;
+            job_status?: string;
+            reason: string;
+            /** @enum {string} */
+            source: "gui" | "ims_deploy" | "pstn_deploy" | "sms_deploy" | "addresses" | "rollback" | "external" | "initial" | "upgrade";
+        };
+        CoreAck: {
+            at: string;
+            by: string;
+        };
+        CoreCheck: {
+            detail: string;
+            fix?: string;
+            id: string;
+            /** @enum {string} */
+            result: "pass" | "warn" | "fail" | "skip";
+            title: string;
+        };
+        CoreChecks: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CoreChecks.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            at: string;
+            items: components["schemas"]["CoreCheck"][];
+            /** @enum {string} */
+            status: "ready" | "degraded" | "not_ready";
+        };
+        CoreDNSGuide: {
+            core_names: components["schemas"]["CoreDNSRecord"][];
+            delegation: string;
+            forward: components["schemas"]["CoreDNSSnippet"][];
+            mode: string;
+            notes: string[];
+            /** @description The zone that delegates it, e.g. mnc001.mcc001.3gppnetwork.org */
+            parent: string;
+            records: components["schemas"]["CoreDNSRecord"][];
+            records_zone: string;
+            servers: string[];
+            /** @description The IMS home domain (EasyIMS is authoritative for it) */
+            zone: string;
+        };
+        CoreDNSRecord: {
+            /** @description Fully qualified owner name */
+            name: string;
+            type: string;
+            value: string;
+            why: string;
+        };
+        CoreDNSSnippet: {
+            file?: string;
+            /** @description e.g. BIND, dnsmasq, Unbound */
+            server: string;
+            text: string;
+        };
+        CoreManualItem: {
+            detail: string;
+            id: string;
+            title: string;
+        };
+        CoreProfile: {
+            acks: {
+                [key: string]: components["schemas"]["CoreAck"];
+            };
+            /** @enum {string} */
+            core: "open5gs" | "generic";
+            /**
+             * @description Open5GS release line
+             * @enum {string}
+             */
+            version: "2.7" | "2.8";
+            volte: boolean;
+            vonr: boolean;
+        };
+        CoreRequirement: {
+            /** Format: int64 */
+            id: number;
+            needed_for: string;
+            notes: string[];
+            snippets: components["schemas"]["CoreSnippet"][];
+            title: string;
+            why: string;
+        };
+        CoreSiteSummary: {
+            deployed: boolean;
+            diameter_identity: string;
+            /** Format: int64 */
+            diameter_port: number;
+            domain: string;
+            media_ip: string;
+            n5_enabled: boolean;
+            pcscf_ip: string;
+            rx_enabled: boolean;
+            rx_peer: string;
+            rx_peer_ip: string;
+            /** Format: int64 */
+            rx_port: number;
+            rx_realm: string;
+            scp: string;
+        };
+        CoreSnippet: {
+            file?: string;
+            language: string;
+            text: string;
+            title: string;
+        };
+        CoreState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CoreState.json
+             */
+            readonly $schema?: string;
+            /** @description The last check run, if any */
+            checks?: components["schemas"]["CoreChecks"];
+            /** @description What the core's own DNS server needs to use this installation's names */
+            dns: components["schemas"]["CoreDNSGuide"];
+            manual: components["schemas"]["CoreManualItem"][];
+            markdown: string;
+            profile: components["schemas"]["CoreProfile"];
+            sheet: components["schemas"]["CoreRequirement"][];
+            site: components["schemas"]["CoreSiteSummary"];
+            ue_pools: string[];
         };
         CreateTokenInputBody: {
             /**
@@ -808,6 +3156,67 @@ export interface components {
             prefix: string;
             token: string;
         };
+        DID: {
+            /** @description The subscriber's MSISDN */
+            msisdn: string;
+            note?: string;
+            /** @description The DID in international digits, such as 15125550100 */
+            number: string;
+            /** @description Use as the subscriber's caller ID towards carriers */
+            outbound_cli: boolean;
+        };
+        DNS: {
+            /** @enum {string} */
+            mode: "bind" | "hosts";
+            serve_ips?: string[];
+            /**
+             * Format: int64
+             * @description Record TTL in seconds
+             */
+            ttl: number;
+        };
+        Dashboard: {
+            description: string;
+            file: string;
+            tags: string[];
+            title: string;
+            uid: string;
+            url: string;
+        };
+        Database: {
+            /**
+             * Format: int64
+             * @description MariaDB connection limit; each Kamailio process holds one connection
+             */
+            max_connections: number;
+        };
+        DeletePasskeyInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DeletePasskeyInputBody.json
+             */
+            readonly $schema?: string;
+            password: string;
+        };
+        DeployOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DeployOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            job_id: number;
+        };
+        DiameterPeer: {
+            apps: string[];
+            disabled: boolean;
+            from: string;
+            peer: string;
+            state: string;
+            up: boolean;
+        };
         Draft: {
             /**
              * Format: uri
@@ -828,6 +3237,41 @@ export interface components {
             base_raw_sha: string;
             content: string;
             delete?: boolean;
+        };
+        Emergency: {
+            /** @description Emergency numbers; calls to them and to urn:service:sos are refused and never routed to a carrier */
+            numbers: string[];
+            /**
+             * Format: int64
+             * @description SIP response for emergency calls. 380 (Alternative Service) tells the UE to try another domain
+             * @enum {integer}
+             */
+            response_code: 380 | 403 | 404 | 488 | 500 | 503;
+            response_reason: string;
+        };
+        Entry: {
+            aliases?: string[];
+            default?: string;
+            default_text?: string;
+            description?: string;
+            example?: string;
+            group?: string;
+            impact?: string;
+            internal?: boolean;
+            key: string;
+            kind: string;
+            multi?: boolean;
+            name: string;
+            pattern?: boolean;
+            roles?: string[];
+            secret?: boolean;
+            section?: string;
+            shipped?: string;
+            source?: string;
+            type: string;
+            unit?: string;
+            url?: string;
+            values?: string[];
         };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
@@ -876,6 +3320,70 @@ export interface components {
              */
             type: string;
         };
+        Event: {
+            /** @description Unit action (restart, reload, ...) or file action (created, modified, removed, unchanged) */
+            action?: string;
+            command?: string;
+            database?: string;
+            /** Format: int64 */
+            duration_ms?: number;
+            /** Format: int64 */
+            exit_code?: number;
+            fields?: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "step" | "info" | "command" | "service" | "database" | "file" | "read" | "secret" | "warning" | "error";
+            /** @enum {string} */
+            level: "debug" | "info" | "warn" | "error";
+            message: string;
+            mode?: string;
+            output?: string;
+            /** Format: int64 */
+            output_bytes?: number;
+            owner?: string;
+            path?: string;
+            /** @description undo while the step is being rolled back */
+            phase?: string;
+            result?: string;
+            /**
+             * Format: int64
+             * @description Step index; -1 for job-level events
+             */
+            seq: number;
+            sha_after?: string;
+            sha_before?: string;
+            /** Format: int64 */
+            size?: number;
+            state?: string;
+            /** Format: date-time */
+            ts: string;
+            unit?: string;
+        };
+        EventPage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EventPage.json
+             */
+            readonly $schema?: string;
+            events: components["schemas"]["Event"][];
+            /**
+             * Format: int64
+             * @description ID of the last event returned (or the after value when none)
+             */
+            last: number;
+            more: boolean;
+        };
+        FileCatalog: {
+            home: boolean;
+            modules?: components["schemas"]["ModuleState"][];
+            project: string;
+            title: string;
+            unset: components["schemas"]["UnsetItem"][];
+        };
         FileChange: {
             /** Format: int64 */
             added: number;
@@ -898,6 +3406,7 @@ export interface components {
              * @example /api/v1/schemas/FileContent.json
              */
             readonly $schema?: string;
+            catalog?: components["schemas"]["FileCatalog"];
             draft?: string;
             drift: boolean;
             exists: boolean;
@@ -917,11 +3426,170 @@ export interface components {
             /** Format: int64 */
             size: number;
         };
+        GrafanaStatus: {
+            database?: string;
+            error?: string;
+            up: boolean;
+            version?: string;
+        };
+        HSS: {
+            /** Format: int64 */
+            diameter_port: number;
+            ip: string;
+        };
+        Health: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Health.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            checked_at: string;
+            deployed: boolean;
+            dns: components["schemas"]["NameCheck"][];
+            functions: components["schemas"]["NFHealth"][];
+            peers: components["schemas"]["DiameterPeer"][];
+        };
+        HistoryCheck: {
+            command: string;
+            ok: boolean;
+            output: string;
+            title: string;
+        };
+        HistoryDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HistoryDetail.json
+             */
+            readonly $schema?: string;
+            current: string;
+            /** @description The version before it (empty for the first) */
+            previous: string;
+            value: string;
+            version: components["schemas"]["HistoryVersion"];
+        };
+        HistoryFile: {
+            after: string;
+            before: string;
+            external: boolean;
+            language: string;
+            path: string;
+            /** @enum {string} */
+            status: "changed" | "added" | "removed";
+        };
+        HistoryList: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HistoryList.json
+             */
+            readonly $schema?: string;
+            can_rollback: boolean;
+            confirm: boolean;
+            kind: string;
+            title: string;
+            versions: components["schemas"]["HistoryVersion"][];
+        };
+        HistoryPreview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HistoryPreview.json
+             */
+            readonly $schema?: string;
+            blockers: string[];
+            changes: string[];
+            checks: components["schemas"]["HistoryCheck"][];
+            confirm: boolean;
+            /** @description The settings in force (formatted JSON) */
+            current: string;
+            draft_differs: boolean;
+            effects: string[];
+            /** @description Pass to the rollback: it is refused if anything changed since this preview */
+            expect: string;
+            files: components["schemas"]["HistoryFile"][];
+            kind: string;
+            missing_secrets: string[];
+            problems: string[];
+            secrets: string[];
+            /** @description The version's settings (formatted JSON) */
+            target: string;
+            /** Format: int64 */
+            timeout_sec: number;
+            unchanged: boolean;
+            version: components["schemas"]["HistoryVersion"];
+            warnings: string[];
+        };
+        HistoryRollbackRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HistoryRollbackRequest.json
+             */
+            readonly $schema?: string;
+            /** @description The preview's warnings were shown and accepted */
+            acknowledge?: boolean;
+            /**
+             * @description IMS configuration: keep the undeployed draft, or replace it with the version's settings
+             * @enum {string}
+             */
+            draft?: "keep" | "replace";
+            /** @description The preview's expect */
+            expect: string;
+            reason?: string;
+            /**
+             * Format: int64
+             * @description Seconds to confirm before the rollback is reverted (IMS configuration and network)
+             */
+            timeout_sec?: number;
+        };
+        HistoryRollbackResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HistoryRollbackResult.json
+             */
+            readonly $schema?: string;
+            kind: string;
+            network_tx?: components["schemas"]["NetworkTx"];
+            notes: string[];
+            site_tx?: components["schemas"]["AddressTx"];
+            /** @enum {string} */
+            status: "done" | "pending";
+            /** Format: int64 */
+            version_id?: number;
+        };
+        HistoryVersion: {
+            actor_name: string;
+            /** Format: date-time */
+            created: string;
+            current: boolean;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            job_id?: number;
+            /** @description How the version came about: initial, save, apply, rollback; for the IMS configuration ims_deploy, pstn_deploy, sms_deploy, addresses_apply, live_snapshot, rollback, auto_rollback */
+            source: string;
+            summary: string;
+        };
+        HostInBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HostInBody.json
+             */
+            readonly $schema?: string;
+            hostname?: string;
+            timezone?: string;
+        };
         HostInfo: {
             agent_version: string;
             /** Format: int64 */
             cpus: number;
             hostname: string;
+            interfaces: components["schemas"]["HostInterface"][];
             kernel: string;
             /** Format: double */
             load1: number;
@@ -937,6 +3605,133 @@ export interface components {
             /** Format: double */
             uptime_seconds: number;
         };
+        HostInterface: {
+            addresses: string[];
+            loopback: boolean;
+            mac?: string;
+            /** Format: int64 */
+            mtu: number;
+            name: string;
+            up: boolean;
+        };
+        HostTime: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/HostTime.json
+             */
+            readonly $schema?: string;
+            settings: components["schemas"]["TimeSettings"];
+            state: components["schemas"]["TimeState"];
+        };
+        IMSOverview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/IMSOverview.json
+             */
+            readonly $schema?: string;
+            calls: components["schemas"]["OverviewCard"];
+            /** Format: date-time */
+            checked_at: string;
+            ipsec: components["schemas"]["OverviewCard"];
+            media: components["schemas"]["OverviewCard"];
+            monitoring: boolean;
+            registered: components["schemas"]["OverviewCard"];
+            sip_errors: components["schemas"]["OverviewCard"];
+            /** Format: int64 */
+            window_seconds: number;
+        };
+        IMSRecord: {
+            ifc_path: string | null;
+            /** Format: int64 */
+            ims_subscriber_id: number;
+            imsi: string | null;
+            last_modified: string | null;
+            msisdn: string | null;
+            msisdn_list: string | null;
+            pcscf: string | null;
+            pcscf_active_session: string | null;
+            pcscf_peer: string | null;
+            pcscf_realm: string | null;
+            /** Format: date-time */
+            pcscf_timestamp: string | null;
+            scscf: string | null;
+            scscf_peer: string | null;
+            scscf_realm: string | null;
+            /** Format: date-time */
+            scscf_timestamp: string | null;
+            /** @description Deprecated; when set, pyHSS reads it instead of xcap_profile */
+            sh_profile: string | null;
+            sh_template_path: string | null;
+            /** @description Sh user data (XML); pyHSS also stores Sh-PUR updates here */
+            xcap_profile: string | null;
+        };
+        IMSSiteState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/IMSSiteState.json
+             */
+            readonly $schema?: string;
+            addresses: components["schemas"]["AddressOption"][];
+            applied?: components["schemas"]["Site"];
+            deployed: boolean;
+            /** Format: date-time */
+            deployed_at?: string;
+            effective: components["schemas"]["Site"];
+            names: components["schemas"]["NameRecord"][];
+            prerequisites: components["schemas"]["Prerequisite"][];
+            problems: string[];
+            site: components["schemas"]["Site"];
+        };
+        ImportInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ImportInputBody.json
+             */
+            readonly $schema?: string;
+            imsis: string[];
+            uri?: string;
+        };
+        ImportOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ImportOutputBody.json
+             */
+            readonly $schema?: string;
+            results: components["schemas"]["Result"][];
+        };
+        Input: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Input.json
+             */
+            readonly $schema?: string;
+            /** @description 4 hex digits; default 8000 */
+            amf?: string;
+            enabled?: boolean;
+            extra_msisdns?: string[];
+            iccid?: string;
+            /** @description 15 digits; MCC+MNC first */
+            imsi: string;
+            /** @description K, 32 hex digits */
+            ki: string;
+            /** @description Phone number in international format without +, 1–14 digits */
+            msisdn: string;
+            /** @description OP, 32 hex digits, if OPc is not known */
+            op?: string;
+            /** @description OPc, 32 hex digits */
+            opc?: string;
+            /**
+             * Format: int64
+             * @description Initial sequence number; default 1
+             */
+            sqn?: number;
+        };
         Issue: {
             /** Format: int64 */
             column?: number;
@@ -945,6 +3740,16 @@ export interface components {
             line?: number;
             message: string;
             severity: string;
+        };
+        IssueInBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/IssueInBody.json
+             */
+            readonly $schema?: string;
+            dns_names: string[];
+            ips: string[];
         };
         Job: {
             /**
@@ -957,6 +3762,8 @@ export interface components {
             created_at: string;
             /** Format: int64 */
             created_by?: number;
+            created_by_name?: string;
+            details_pruned?: boolean;
             error?: string;
             /** Format: date-time */
             finished_at?: string;
@@ -969,9 +3776,12 @@ export interface components {
             result?: unknown;
             /** Format: date-time */
             started_at?: string;
+            stats?: components["schemas"]["Stats"];
             status: string;
             steps: components["schemas"]["JobStep"][];
+            summary?: string;
             title: string;
+            trigger?: string;
         };
         JobStep: {
             detail?: string;
@@ -995,6 +3805,226 @@ export interface components {
             ts: string;
             unit: string;
         };
+        Keys: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Keys.json
+             */
+            readonly $schema?: string;
+            /** @description 4 hex digits; default 8000 */
+            amf?: string;
+            /** @description K, 32 hex digits */
+            ki: string;
+            /** @description OP, 32 hex digits, if OPc is not known */
+            op?: string;
+            /** @description OPc, 32 hex digits */
+            opc?: string;
+            /**
+             * Format: int64
+             * @description Initial sequence number; default 1
+             */
+            sqn?: number;
+        };
+        ListOutBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ListOutBody.json
+             */
+            readonly $schema?: string;
+            dialogs: components["schemas"]["TraceDialog"][];
+        };
+        LogDestination: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/LogDestination.json
+             */
+            readonly $schema?: string;
+            /** @description Line to add to the remote account's ~/.ssh/authorized_keys */
+            authorized_keys_line: string;
+            /** Format: date-time */
+            created_at: string;
+            enabled: boolean;
+            /** @enum {string} */
+            format: "jsonl" | "syslog";
+            /** @description Function IDs to ship; empty ships every function */
+            functions: string[];
+            gzip: boolean;
+            host: string;
+            /** @description The accepted (pinned) server host key */
+            host_key?: string;
+            /** Format: date-time */
+            host_key_accepted_at?: string;
+            host_key_fingerprint?: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            interval_seconds: number;
+            /**
+             * Format: int64
+             * @description Ship entries with priority <= this (0 emerg … 7 debug)
+             */
+            max_priority: number;
+            name: string;
+            /** Format: int64 */
+            port: number;
+            /** @description EasyIMS's ed25519 public key for this destination */
+            public_key: string;
+            public_key_fingerprint: string;
+            remote_dir: string;
+            status: components["schemas"]["LogDestinationStatus"];
+            /** Format: date-time */
+            updated_at: string;
+            user: string;
+        };
+        LogDestinationInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/LogDestinationInput.json
+             */
+            readonly $schema?: string;
+            enabled?: boolean;
+            /**
+             * @default jsonl
+             * @enum {string}
+             */
+            format: "jsonl" | "syslog";
+            functions?: string[];
+            gzip?: boolean;
+            host: string;
+            /**
+             * Format: int64
+             * @default 300
+             */
+            interval_seconds: number;
+            /**
+             * Format: int64
+             * @default 6
+             */
+            max_priority: number;
+            name: string;
+            /**
+             * Format: int64
+             * @default 22
+             */
+            port: number;
+            /** @description Absolute, or relative to the account's home */
+            remote_dir: string;
+            user: string;
+        };
+        LogDestinationStatus: {
+            /**
+             * Format: int64
+             * @description Entries waiting to be shipped at the last run
+             */
+            backlog: number;
+            /** @description The backlog is at least this large */
+            backlog_capped?: boolean;
+            last_error?: string;
+            /** Format: date-time */
+            last_error_at?: string;
+            last_file?: string;
+            /** Format: int64 */
+            last_lines: number;
+            /** Format: date-time */
+            last_run_at?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            next_run_at?: string;
+            running: boolean;
+            /** Format: int64 */
+            shipped_files: number;
+            /** Format: int64 */
+            shipped_lines: number;
+            /** Format: date-time */
+            shipped_through?: string;
+            /**
+             * @description Summary state
+             * @enum {string}
+             */
+            state: "disabled" | "needs_host_key" | "pending" | "ok" | "error";
+        };
+        LogFunction: {
+            /** @description ims, hss, media, pstn, sms, data, host or management */
+            group: string;
+            id: string;
+            kernel?: boolean;
+            title: string;
+            units: string[];
+        };
+        LogHostKeyInfo: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/LogHostKeyInfo.json
+             */
+            readonly $schema?: string;
+            fingerprint: string;
+            /** @description authorized_keys format */
+            key: string;
+            matches: boolean;
+            pinned?: string;
+            type: string;
+        };
+        LogLine: {
+            cursor: string;
+            /** Format: int64 */
+            facility: number;
+            function: string;
+            ident?: string;
+            kernel?: boolean;
+            message: string;
+            pid?: string;
+            /** Format: int64 */
+            priority: number;
+            /** Format: date-time */
+            ts: string;
+            unit?: string;
+        };
+        LogPage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/LogPage.json
+             */
+            readonly $schema?: string;
+            entries: components["schemas"]["LogLine"][];
+            more: boolean;
+            newer_cursor?: string;
+            older_cursor?: string;
+            /** Format: int64 */
+            scanned: number;
+            skipped_units?: string[];
+            truncated?: boolean;
+        };
+        LogTestResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/LogTestResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            duration_ms: number;
+            message: string;
+            ok: boolean;
+        };
+        LoginBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/LoginBody.json
+             */
+            readonly $schema?: string;
+            me?: components["schemas"]["MeBody"];
+            mfa?: components["schemas"]["MFAChallenge"];
+            /** @enum {string} */
+            status: "signed_in" | "mfa_required";
+        };
         LoginInputBody: {
             /**
              * Format: uri
@@ -1002,10 +4032,20 @@ export interface components {
              * @example /api/v1/schemas/LoginInputBody.json
              */
             readonly $schema?: string;
-            /** @description TOTP code, when the account has two-factor authentication */
+            /** @description Authenticator-app code, for scripts: checked at once instead of returning an MFA challenge */
             code?: string;
             password: string;
             username: string;
+        };
+        MFAChallenge: {
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Second steps that work on this host name, preferred first: passkey, totp */
+            methods: string[];
+            /** @description Host names the user has passkeys for */
+            passkey_hosts: string[];
+            /** @description Redeem with a passkey or a one-time code */
+            ticket: string;
         };
         ManagedFile: {
             drift: boolean;
@@ -1031,14 +4071,798 @@ export interface components {
             display_name: string;
             /** Format: int64 */
             id: number;
+            mfa_setup_required: boolean;
             permissions: string[];
             roles: string[];
             username: string;
             via: string;
         };
+        Media: {
+            /** @description Public address advertised in SDP when the media address is behind NAT; blank advertises the media address */
+            advertised_ip?: string;
+            /** @description Media address used towards UEs */
+            ip: string;
+            /** Format: int64 */
+            port_max: number;
+            /** Format: int64 */
+            port_min: number;
+            /** Format: int64 */
+            tos: number;
+        };
+        Metric: {
+            label: string;
+            tone?: string;
+            value: string;
+        };
+        Metrics: {
+            /** @description Collect metrics with Prometheus and serve the Grafana dashboards */
+            enabled: boolean;
+            ports: components["schemas"]["MetricsPorts"];
+            /**
+             * Format: int64
+             * @description Days of metrics Prometheus keeps
+             */
+            retention_days: number;
+            /**
+             * Format: int64
+             * @description Largest size of the metrics database in GB; 0 for no limit
+             */
+            retention_size_gb: number;
+            /**
+             * Format: int64
+             * @description Seconds between scrapes
+             */
+            scrape_interval: number;
+        };
+        MetricsPorts: {
+            /**
+             * Format: int64
+             * @description PSTN gateway (Asterisk) metrics
+             */
+            asterisk?: number;
+            /**
+             * Format: int64
+             * @description pyHSS metric service
+             */
+            hss: number;
+            /**
+             * Format: int64
+             * @description I-CSCF statistics (Kamailio xhttp_prom)
+             */
+            icscf: number;
+            /**
+             * Format: int64
+             * @description MariaDB exporter
+             */
+            mariadb: number;
+            /**
+             * Format: int64
+             * @description rtpengine HTTP listener (/metrics)
+             */
+            media: number;
+            /**
+             * Format: int64
+             * @description Host metrics (node exporter)
+             */
+            node: number;
+            /**
+             * Format: int64
+             * @description P-CSCF statistics (Kamailio xhttp_prom)
+             */
+            pcscf: number;
+            /**
+             * Format: int64
+             * @description Prometheus web and API
+             */
+            prometheus: number;
+            /**
+             * Format: int64
+             * @description Redis exporter
+             */
+            redis: number;
+            /**
+             * Format: int64
+             * @description S-CSCF statistics (Kamailio xhttp_prom)
+             */
+            scscf: number;
+        };
+        ModuleState: {
+            condition?: string[];
+            file?: string;
+            here?: boolean;
+            loaded: boolean;
+            name: string;
+            /** Format: int64 */
+            params: number;
+        };
+        N5: {
+            /**
+             * Format: int64
+             * @description TCP port on the P-CSCF's address for the PCF's notifications (HTTP/2, no TLS)
+             */
+            bind_port: number;
+            enabled: boolean;
+            /** @description The PCF's address, when not the SCP's: publishes pcf.<5GC domain> and lets its notifications through the firewall */
+            pcf_ip?: string;
+            qos_reference_audio?: string;
+            qos_reference_video?: string;
+            /** @description Create an N5 application session for each registered UE's IMS signalling (no media, no QoS flow change); default on */
+            registration_session?: boolean;
+            scp_ip: string;
+            /** Format: int64 */
+            scp_port: number;
+        };
+        NFHealth: {
+            component: string;
+            fqdn?: string;
+            key: string;
+            metrics: components["schemas"]["Metric"][];
+            name: string;
+            problems: string[];
+            /** @enum {string} */
+            status: "ok" | "warn" | "down" | "off";
+            units: components["schemas"]["UnitBrief"][];
+            /**
+             * Format: int64
+             * @description Seconds
+             */
+            uptime?: number;
+            version?: string;
+        };
+        NameCheck: {
+            error?: string;
+            expect: string;
+            got: string[];
+            name: string;
+            ok: boolean;
+        };
+        NameRecord: {
+            address: string;
+            name: string;
+            zone: string;
+        };
+        NetAddr: {
+            cidr: string;
+            dynamic: boolean;
+            /** Format: int64 */
+            family: number;
+            scope: string;
+        };
+        NetLink: {
+            addresses: components["schemas"]["NetAddr"][];
+            /** Format: int64 */
+            index: number;
+            kind: string;
+            mac: string;
+            master: string;
+            /** Format: int64 */
+            mtu: number;
+            name: string;
+            oper_state: string;
+            parent: string;
+            perm_mac: string;
+            setup: string;
+            /** Format: int64 */
+            speed_mbps: number;
+            stats: components["schemas"]["NetStats"];
+            up: boolean;
+            /** Format: int64 */
+            vlan_id: number;
+        };
+        NetRoute: {
+            destination: string;
+            /** Format: int64 */
+            family: number;
+            gateway: string;
+            interface: string;
+            /** Format: int64 */
+            metric: number;
+            protocol: string;
+            scope: string;
+            source: string;
+            /** Format: int64 */
+            table: number;
+        };
+        NetStats: {
+            /** Format: int64 */
+            rx_bytes: number;
+            /** Format: int64 */
+            rx_dropped: number;
+            /** Format: int64 */
+            rx_errors: number;
+            /** Format: int64 */
+            rx_packets: number;
+            /** Format: int64 */
+            tx_bytes: number;
+            /** Format: int64 */
+            tx_dropped: number;
+            /** Format: int64 */
+            tx_errors: number;
+            /** Format: int64 */
+            tx_packets: number;
+        };
+        NetworkBinding: {
+            address: string;
+            /** @enum {string} */
+            from?: "mgmt" | "ue" | "core" | "carriers" | "any" | "local" | "";
+            ports?: string;
+            /** @description tcp, udp, tcp+udp, sctp or esp */
+            proto?: string;
+            used_by: string;
+        };
+        NetworkBondOpts: {
+            /** @enum {string} */
+            lacp_rate?: "slow" | "fast" | "";
+            /** Format: int64 */
+            mii_monitor_ms?: number;
+            mode: string;
+            primary?: string;
+            /** @enum {string} */
+            transmit_hash_policy?: "layer2" | "layer3+4" | "layer2+3" | "encap2+3" | "encap3+4" | "";
+        };
+        NetworkBridgeOpts: {
+            stp: boolean;
+        };
+        NetworkExposure: {
+            address: string;
+            detail: string;
+            /** Format: int64 */
+            port: number;
+            /**
+             * Format: int64
+             * @description Last port when consecutive ports are grouped
+             */
+            port_end?: number;
+            process: string;
+            proto: string;
+            /**
+             * @description Who can reach it from outside this host
+             * @enum {string}
+             */
+            reach: "local" | "anywhere" | "restricted" | "blocked";
+            /** @description The EasyIMS service using it, if any */
+            service: string;
+        };
+        NetworkFileChange: {
+            after: string;
+            before: string;
+            name: string;
+            path: string;
+            /** @enum {string} */
+            status: "added" | "changed" | "removed" | "unchanged";
+        };
+        NetworkFirewall: {
+            allow_ping: boolean;
+            /** @description Packet-core hosts (PCRF, SCP/PCF, DNS clients); the Rx/N5 peers are added automatically */
+            core_peers: string[];
+            /** @description Log dropped packets (rate-limited) */
+            log_drops: boolean;
+            /** @description Who may reach the web UI and SSH (CIDRs); empty means anywhere */
+            mgmt_sources: string[];
+            /**
+             * @description appliance: drop everything not allowed; scoped: only guard EasyIMS's own ports; off: no EasyIMS rules
+             * @enum {string}
+             */
+            mode: "off" | "appliance" | "scoped";
+            /** @description Custom rules, evaluated after the generated ones */
+            rules: components["schemas"]["NetworkRule"][];
+            /**
+             * Format: int64
+             * @description 0 blocks SSH
+             */
+            ssh_port: number;
+            /** @description UE address pools that may reach the P-CSCF and media; empty means anywhere */
+            ue_pools: string[];
+        };
+        NetworkFirewallPlan: {
+            changes: components["schemas"]["NetworkRuleChange"][];
+            /** @description EasyIMS generates the firewall; otherwise nothing changes in it */
+            managed: boolean;
+            mode: string;
+            warnings: string[];
+        };
+        NetworkInterface: {
+            /** @description Accept IPv6 router advertisements (SLAAC) */
+            accept_ra: boolean;
+            /** @description Static addresses in CIDR form */
+            addresses: string[];
+            bond?: components["schemas"]["NetworkBondOpts"];
+            bridge?: components["schemas"]["NetworkBridgeOpts"];
+            description?: string;
+            dhcp4: boolean;
+            dhcp6: boolean;
+            dns?: string[];
+            /** @description Search domains; prefix with ~ for routing-only */
+            domains?: string[];
+            enabled: boolean;
+            gateway4?: string;
+            gateway6?: string;
+            /** @enum {string} */
+            kind: "ethernet" | "dummy" | "vlan" | "bridge" | "bond";
+            /** @description Ethernet only: permanent MAC address that keeps this name */
+            mac?: string;
+            members?: string[];
+            /**
+             * Format: int64
+             * @description 0 keeps the default
+             */
+            mtu?: number;
+            /** @description Interface name (at most 15 characters) */
+            name: string;
+            parent?: string;
+            /** Format: int64 */
+            vlan_id?: number;
+        };
+        NetworkModel: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/NetworkModel.json
+             */
+            readonly $schema?: string;
+            /** @description Absent means EasyIMS doesn't manage the firewall */
+            firewall?: components["schemas"]["NetworkFirewall"];
+            interfaces: components["schemas"]["NetworkInterface"][];
+            routes: components["schemas"]["NetworkRoute"][];
+        };
+        NetworkPlan: {
+            delete: string[];
+            reconfigure: string[];
+        };
+        NetworkPreview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/NetworkPreview.json
+             */
+            readonly $schema?: string;
+            changed: boolean;
+            files: components["schemas"]["NetworkFileChange"][];
+            plan: components["schemas"]["NetworkPlan"];
+            /** @description Errors that block the change */
+            problems: string[];
+            takeover: boolean;
+            /** @description Risks that need acknowledging */
+            warnings: string[];
+        };
+        NetworkRoute: {
+            description?: string;
+            /** @description CIDR; 0.0.0.0/0 or ::/0 (or 'default') for a default route */
+            destination: string;
+            gateway?: string;
+            interface: string;
+            /** Format: int64 */
+            metric?: number;
+            /** @description Gateway is reachable without a matching subnet */
+            on_link?: boolean;
+            /**
+             * @description ue_pool: a packet core UE address pool routed to the core host
+             * @enum {string}
+             */
+            purpose?: "ue_pool" | "";
+            /**
+             * Format: int64
+             * @description 0 means the main table
+             */
+            table?: number;
+        };
+        NetworkRule: {
+            /** @enum {string} */
+            action: "accept" | "drop";
+            description?: string;
+            /** @description Incoming interface; empty means any */
+            interface?: string;
+            /** @description e.g. 5060, 5060-5070, 80,443 */
+            ports?: string;
+            /** @enum {string} */
+            protocol: "tcp" | "udp" | "tcp+udp" | "sctp" | "icmp" | "any";
+            /** @description CIDRs or set names (@mgmt, @ue, @core); empty means anywhere */
+            sources?: string[];
+        };
+        NetworkRuleChange: {
+            address: string;
+            /** @enum {string} */
+            change: "open" | "close";
+            /** @description Source set: mgmt, ue, core, carriers or any */
+            from: string;
+            ports: string;
+            proto: string;
+            service: string;
+        };
+        NetworkServiceRule: {
+            address?: string;
+            from: string;
+            ports: string;
+            proto: string;
+            service: string;
+        };
+        NetworkState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/NetworkState.json
+             */
+            readonly $schema?: string;
+            /** @description Core peers added from the IMS site */
+            auto_core_peers: string[];
+            bindings: components["schemas"]["NetworkBinding"][];
+            /** @description Every listening socket and who can reach it */
+            exposure: components["schemas"]["NetworkExposure"][];
+            /** @description EasyIMS's nftables table is loaded */
+            firewall_active: boolean;
+            links: components["schemas"]["NetLink"][];
+            model: components["schemas"]["NetworkModel"];
+            netplan_files: string[];
+            /** @description Other firewall tools that are active */
+            other_firewalls: string[];
+            /** @description EasyIMS has taken over the network configuration */
+            owned: boolean;
+            pending?: components["schemas"]["NetworkTx"];
+            routes: components["schemas"]["NetRoute"][];
+            /** @description The nftables ruleset in force */
+            ruleset: string;
+            /** @description Rules generated from the services */
+            service_rules: components["schemas"]["NetworkServiceRule"][];
+            /**
+             * @description Where the model came from
+             * @enum {string}
+             */
+            source: "easyims" | "netplan" | "live";
+            /** @description Settings found in netplan that EasyIMS does not carry over */
+            warnings: string[];
+        };
+        NetworkTx: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/NetworkTx.json
+             */
+            readonly $schema?: string;
+            actor_name?: string;
+            created: string;
+            deadline: string;
+            errors?: string[];
+            finished?: string;
+            id: string;
+            links?: components["schemas"]["NetLink"][];
+            reason?: string;
+            /** @enum {string} */
+            status: "pending" | "committed" | "rolled_back" | "failed";
+            summary: string;
+            takeover: boolean;
+        };
+        NumberingPlan: {
+            /** @description Country calling code, such as 1 (NANP) or 44 */
+            country_code: string;
+            /** @description Prefix dialled before an international number, such as 011 (NANP) or 00 */
+            intl_prefix: string;
+            /**
+             * Format: int64
+             * @description Digits in a national number without the trunk prefix (10 in NANP)
+             */
+            national_length: number;
+            /** @description Prefix dialled before a national number, such as 1 (NANP) or 0; may be blank */
+            trunk_prefix?: string;
+        };
+        OCS: {
+            ip: string;
+        };
+        ObservabilityState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ObservabilityState.json
+             */
+            readonly $schema?: string;
+            dashboards: components["schemas"]["Dashboard"][];
+            enabled: boolean;
+            grafana_path: string;
+            /** @enum {string} */
+            grafana_role: "Viewer" | "Editor" | "Admin";
+            retention: string;
+            status?: components["schemas"]["Status"];
+        };
+        Open5GSConnection: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Open5GSConnection.json
+             */
+            readonly $schema?: string;
+            saved: boolean;
+            uri?: string;
+        };
+        OverviewCard: {
+            available: boolean;
+            figures: components["schemas"]["OverviewFigure"][];
+            reason?: string;
+            trend: components["schemas"]["OverviewPoint"][];
+            /** @enum {string} */
+            trend_kind: "level" | "count";
+            trend_note?: string;
+            /** Format: int64 */
+            trend_step: number;
+            /** Format: int64 */
+            value: number;
+        };
+        OverviewFigure: {
+            label: string;
+            /** Format: int64 */
+            value: number;
+        };
+        OverviewPoint: {
+            /** Format: int64 */
+            t: number;
+            /** Format: double */
+            v: number;
+        };
+        PCSCF: {
+            /** Format: int64 */
+            diameter_port: number;
+            /** @description Address UEs reach the P-CSCF on (the address the core hands out as P-CSCF) */
+            ip: string;
+            ipsec: boolean;
+            /** Format: int64 */
+            ipsec_client_port: number;
+            /** Format: int64 */
+            ipsec_max_conn: number;
+            /** Format: int64 */
+            ipsec_server_port: number;
+            nat_ping: boolean;
+            /** Format: int64 */
+            port: number;
+            /** Format: int64 */
+            registration_expires: number;
+            /** Format: int64 */
+            tcp_processes: number;
+        };
+        PSTN: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PSTN.json
+             */
+            readonly $schema?: string;
+            carriers: components["schemas"]["Carrier"][];
+            /** @description Write a call detail record per call */
+            cdr: boolean;
+            dids: components["schemas"]["DID"][];
+            emergency: components["schemas"]["Emergency"];
+            /** @description Run the PSTN gateway; it also answers the test short codes, so it is useful without carriers */
+            enabled: boolean;
+            /** @description Gateway SIP address on the IMS side (loopback) */
+            ip: string;
+            /** @enum {string} */
+            language: "en";
+            /** @description Address the gateway advertises for media towards the IMS; blank uses the media address */
+            media_ip?: string;
+            numbering: components["schemas"]["NumberingPlan"];
+            /** Format: int64 */
+            port: number;
+            routes: components["schemas"]["PSTNRoute"][];
+            /** Format: int64 */
+            rtp_port_max: number;
+            /**
+             * Format: int64
+             * @description Gateway RTP ports; must not overlap the rtpengine range
+             */
+            rtp_port_min: number;
+            short_codes: components["schemas"]["ShortCode"][];
+            /** @description Country tone set (ringback, busy) as in Asterisk indications.conf, such as us, uk, de */
+            tone_zone: string;
+            /** @description Transcode AMR/AMR-WB to and from G.711/G.722. AMR is patent-encumbered: check licensing before commercial use */
+            transcoding: boolean;
+        };
+        PSTNRoute: {
+            carriers: string[];
+            enabled: boolean;
+            /** Format: int64 */
+            max_len: number;
+            /** Format: int64 */
+            min_len: number;
+            name: string;
+            /** @description International digits the number starts with, such as 1 for NANP */
+            prefix?: string;
+        };
+        PSTNState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PSTNState.json
+             */
+            readonly $schema?: string;
+            actions: {
+                [key: string]: string;
+            };
+            addresses: components["schemas"]["AddressOption"][];
+            deployed: boolean;
+            domain: string;
+            problems: string[];
+            pstn: components["schemas"]["PSTN"];
+        };
+        PSTNStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PSTNStatus.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            calls: number;
+            carriers: components["schemas"]["CarrierStatus"][];
+            /** Format: int64 */
+            channels: number;
+            enabled: boolean;
+            error?: string;
+            running: boolean;
+            /**
+             * Format: int64
+             * @description Seconds since the gateway started
+             */
+            uptime_seconds: number;
+            version?: string;
+        };
+        Page: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Page.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["Subscriber"][];
+            /** Format: int64 */
+            total: number;
+        };
+        Passkey: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Passkey.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            last_used_at?: string;
+            name: string;
+            /** @description The host name the passkey works on */
+            rp_id: string;
+            /** @description Backed up by a passkey provider, so usable on the owner's other devices */
+            synced: boolean;
+        };
+        PasskeyHere: {
+            available: boolean;
+            /** @description Host names passkeys can be used on: the GUI certificate's DNS names */
+            names: string[];
+            /** @description Why passkeys don't work here */
+            reason?: string;
+            /** @description The host name passkeys are registered for here */
+            rp_id?: string;
+        };
+        PasskeyOptionsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeyOptionsBody.json
+             */
+            readonly $schema?: string;
+            /** @description Send back with the result */
+            flow?: string;
+            /** @description WebAuthn options: pass publicKey to navigator.credentials (binary fields are base64url) */
+            options: {
+                [key: string]: unknown;
+            };
+        };
+        PasskeySignInInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeySignInInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The PublicKeyCredential as JSON (binary fields base64url), as from toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+            flow: string;
+        };
+        PasskeyStepInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeyStepInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The PublicKeyCredential as JSON (binary fields base64url), as from toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+            ticket: string;
+        };
         PermOut: {
             description: string;
             name: string;
+        };
+        Policy: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Policy.json
+             */
+            readonly $schema?: string;
+            /** @description Allow signing in with a passkey alone (no password). The passkey must verify the user (PIN or biometrics), so it counts as two factors. */
+            passkey_signin: boolean;
+            /** @description Every user must sign in with a passkey or an authenticator app. Users without one set it up at their next sign-in. */
+            require_2fa: boolean;
+        };
+        Prerequisite: {
+            detail?: string;
+            group?: string;
+            installed: boolean;
+            name: string;
+        };
+        Preview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Preview.json
+             */
+            readonly $schema?: string;
+            files: components["schemas"]["PreviewFile"][];
+            prerequisites: components["schemas"]["Prerequisite"][];
+            ready: boolean;
+            services: components["schemas"]["ServiceAction"][];
+            site: components["schemas"]["Site"];
+            validation: components["schemas"]["RoleValidation"][];
+        };
+        PreviewFile: {
+            /** Format: int64 */
+            added: number;
+            component: string;
+            conflicts?: string[];
+            diff?: string;
+            edits?: string;
+            language: string;
+            modified: string;
+            original: string;
+            path: string;
+            /** Format: int64 */
+            removed: number;
+            status: string;
+        };
+        ProfileInBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ProfileInBody.json
+             */
+            readonly $schema?: string;
+            /** @description Manual requirements confirmed (ids from manual) */
+            acks: string[];
+            /** @enum {string} */
+            core: "open5gs" | "generic";
+            /** @enum {string} */
+            version: "2.7" | "2.8";
+            volte: boolean;
+            vonr: boolean;
+        };
+        PrometheusStatus: {
+            error?: string;
+            targets: components["schemas"]["ScrapeTarget"][];
+            up: boolean;
+            version?: string;
+        };
+        PstnDeployOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PstnDeployOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            job_id: number;
         };
         PutDraftInputBody: {
             /**
@@ -1077,6 +4901,21 @@ export interface components {
             /** Format: date-time */
             ts: string;
         };
+        RenamePasskeyInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RenamePasskeyInputBody.json
+             */
+            readonly $schema?: string;
+            name: string;
+        };
+        Result: {
+            detail?: string;
+            imsi: string;
+            /** @enum {string} */
+            status: "created" | "skipped" | "failed";
+        };
         Review: {
             /**
              * Format: uri
@@ -1106,10 +4945,12 @@ export interface components {
             content: string;
             /** Format: date-time */
             created_at: string;
+            deleted?: boolean;
             /** Format: int64 */
             id: number;
             path: string;
             reason: string;
+            restorable: boolean;
             sha256: string;
             source: string;
         };
@@ -1126,12 +4967,27 @@ export interface components {
             component: string;
             /** Format: date-time */
             created_at: string;
+            deleted?: boolean;
             /** Format: int64 */
             id: number;
             path: string;
             reason: string;
+            restorable: boolean;
             sha256: string;
             source: string;
+        };
+        RoamingRuleInfo: {
+            allow: boolean | null;
+            enabled: boolean | null;
+            mcc: string | null;
+            mnc: string | null;
+            network_name: string | null;
+            /** Format: int64 */
+            preference: number | null;
+            /** Format: int64 */
+            roaming_network_id: number | null;
+            /** Format: int64 */
+            roaming_rule_id: number;
         };
         Role: {
             /**
@@ -1158,6 +5014,490 @@ export interface components {
             name: string;
             permissions: string[];
         };
+        RoleValidation: {
+            component: string;
+            error?: string;
+            result?: components["schemas"]["ValidateResponse"];
+        };
+        RollbackFile: {
+            /** Format: int64 */
+            added: number;
+            conflict?: boolean;
+            delete?: boolean;
+            diff: string;
+            external?: boolean;
+            in_draft?: boolean;
+            language: string;
+            live_sha: string;
+            modified: string;
+            new?: boolean;
+            original: string;
+            path: string;
+            rel: string;
+            /** Format: int64 */
+            removed: number;
+            /** Format: int64 */
+            revision_id: number;
+            unrecorded?: boolean;
+        };
+        RollbackInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RollbackInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description What happens to unapplied draft edits of the files the rollback changes
+             * @enum {string}
+             */
+            draft?: "keep" | "discard";
+            /** @description Live sha256 of each file the preview showed (its live_sha), by path */
+            expect: {
+                [key: string]: string;
+            };
+            /** @description Confirm overwriting changes made outside EasyIMS (they stay in the history) */
+            overwrite_external?: boolean;
+            reason?: string;
+            /**
+             * Format: int64
+             * @description Roll one file back to this revision
+             */
+            revision?: number;
+            /**
+             * Format: int64
+             * @description Roll the whole component back to this version (its id)
+             */
+            version?: number;
+        };
+        RollbackPreview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RollbackPreview.json
+             */
+            readonly $schema?: string;
+            action: string;
+            blockers?: string[];
+            component: string;
+            disruptive?: string;
+            draft_files?: string[];
+            external: boolean;
+            files: components["schemas"]["RollbackFile"][];
+            missing_secrets?: string[];
+            other_draft_files?: string[];
+            secrets?: string[];
+            target: components["schemas"]["RollbackTarget"];
+            /** Format: date-time */
+            target_at: string;
+            unchanged: string[];
+            units: string[];
+            untracked?: string[];
+            validation?: components["schemas"]["ValidateResponse"];
+        };
+        RollbackTarget: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RollbackTarget.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Roll one file back to this revision
+             */
+            revision?: number;
+            /**
+             * Format: int64
+             * @description Roll the whole component back to this version (its id)
+             */
+            version?: number;
+        };
+        RouteFor: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RouteFor.json
+             */
+            readonly $schema?: string;
+            /** @description Carriers in the order they are tried, with the number each one is sent */
+            carriers: string[];
+            detail: string;
+            input: string;
+            normalised: string;
+            /** @enum {string} */
+            result: "short_code" | "emergency" | "route" | "unrouted";
+            route?: string;
+            short_code?: string;
+        };
+        Rx: {
+            enabled: boolean;
+            peer_fqdn: string;
+            /** @description Address of the PCRF/DRA (written to /etc/hosts) */
+            peer_ip: string;
+            /** Format: int64 */
+            port: number;
+            realm?: string;
+        };
+        SCSCF: {
+            /** @description Telephony application server (TAS) address: published as tas.<domain> (A and SIP SRV records) for the iFCs that name it, and labelled in the SIP trace. Nothing is sent there unless a subscriber's iFC names it. Empty when there is none */
+            as_ip: string;
+            /** Format: int64 */
+            as_port: number;
+            /**
+             * @description Authentication scheme the S-CSCF requests from the HSS for REGISTER challenges: HSS-Selected lets the HSS choose (pyHSS: IMS AKA), AKAv1-MD5 asks for IMS AKA. MD5 is not offered: pyHSS would answer it with the subscriber's secret key K.
+             * @enum {string}
+             */
+            auth_algorithm: "HSS-Selected" | "AKAv1-MD5";
+            /** Format: int64 */
+            diameter_port: number;
+            ip: string;
+            /** Format: int64 */
+            port: number;
+            /** Format: int64 */
+            tcp_processes: number;
+        };
+        SIMSecrets: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SIMSecrets.json
+             */
+            readonly $schema?: string;
+            /** @description 8–20 hexadecimal digits */
+            adm1?: string;
+            /** @description OTA key, up to 128 hexadecimal digits */
+            des?: string;
+            /** @description OTA key, up to 20 hexadecimal digits */
+            kid?: string;
+            /** @description 4–8 digits */
+            pin1?: string;
+            /** @description 4–8 digits */
+            pin2?: string;
+            /** @description OTA key, up to 128 hexadecimal digits */
+            psk?: string;
+            /** @description 8 digits */
+            puk1?: string;
+            /** @description 8 digits */
+            puk2?: string;
+        };
+        SIPRole: {
+            /** Format: int64 */
+            diameter_port: number;
+            ip: string;
+            /** Format: int64 */
+            port: number;
+        };
+        SMSC: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SMSC.json
+             */
+            readonly $schema?: string;
+            /** @description Accept-Contact of MT MESSAGEs and submit reports; blank sends none */
+            accept_contact?: string;
+            /**
+             * Format: int64
+             * @description Port of the SMSC's API and metrics on 127.0.0.1
+             */
+            api_port?: number;
+            /**
+             * Format: int64
+             * @description Diameter listener on the SMSC address (no peers are configured)
+             */
+            diameter_port?: number;
+            /** @description SMS over IMS: the S-CSCF relays SMS (SIP MESSAGE with application/vnd.3gpp.sms) to the SMSC */
+            enabled: boolean;
+            /** @description SMSC SIP address (smsc.<domain>); a loopback address such as 127.0.1.5 for the built-in SMSC */
+            ip: string;
+            /** @enum {string} */
+            log_level?: "debug" | "info" | "warn" | "error";
+            /**
+             * @description builtin runs EasyIMS's SMSC on this host; external relays SMS to an SMSC elsewhere
+             * @enum {string}
+             */
+            mode?: "builtin" | "external";
+            /**
+             * @description Request-Disposition of MT MESSAGEs
+             * @enum {string}
+             */
+            mt_request_disposition?: "no-fork" | "fork";
+            /** Format: int64 */
+            port: number;
+            /**
+             * Format: int64
+             * @description Hours an undelivered message waits before it expires (1–8760)
+             */
+            queue_hours?: number;
+            /**
+             * @description Request-Disposition of submit reports (RP-ACK/RP-ERROR)
+             * @enum {string}
+             */
+            report_request_disposition?: "no-fork" | "fork";
+            /**
+             * Format: int64
+             * @description Days finished messages, text included, are kept; 0 keeps them
+             */
+            retention_days?: number;
+            /** @description Service centre address, E.164 with +; blank: +<country code>5550000000 */
+            sc_address?: string;
+            /**
+             * Format: int64
+             * @description Seconds between SMPP enquire_link keep-alives
+             */
+            smpp_enquire_link?: number;
+            /**
+             * Format: int64
+             * @description Most SMPP sessions at once
+             */
+            smpp_max_connections?: number;
+            /**
+             * Format: int64
+             * @description SMPP server port on 127.0.0.1 (EasyIMS's test messages use it)
+             */
+            smpp_port?: number;
+            /**
+             * Format: int64
+             * @description Seconds to wait for an SMPP response
+             */
+            smpp_response_timeout?: number;
+            /**
+             * @description SIP transport the SMSC listens on
+             * @enum {string}
+             */
+            transport?: "udp" | "tcp";
+        };
+        SMSCStatus: {
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            expired: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            registered: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: double */
+            uptime_sec: number;
+            version: string;
+            /** Format: int64 */
+            waiting: number;
+        };
+        SMSDecoded: {
+            direction: string;
+            /** @description Where decoding stopped, when the body is malformed */
+            error?: string;
+            fields: components["schemas"]["SMSField"][];
+            hex: string;
+            rp: string;
+            text?: string;
+            /** @description The message text is hidden: viewing it needs the sms.content permission */
+            text_hidden: boolean;
+            tp?: string;
+        };
+        SMSDeliveryReport: {
+            id: string;
+            interface: string;
+            message_id: string;
+            /** Format: date-time */
+            reported_at: string;
+            /** @enum {string} */
+            status: "DELIVRD" | "FAILED" | "EXPIRED" | "UNDELIV";
+        };
+        SMSField: {
+            key: string;
+            /** @enum {string} */
+            layer: "RP" | "TP" | "UDH";
+            name: string;
+            /** @description The element's bytes in hex */
+            raw?: string;
+            value: string;
+        };
+        SMSMessage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SMSMessage.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            delivered_at?: string;
+            /** @description Interface it was delivered on, when it was */
+            egress: string;
+            /** @enum {string} */
+            encoding: "gsm7" | "ucs2" | "text" | "binary";
+            /** Format: date-time */
+            expires_at?: string;
+            /** @description Sender's number (international digits) */
+            from: string;
+            id: string;
+            /**
+             * @description sm: a short message; status_report: a status report the SMSC generated
+             * @enum {string}
+             */
+            kind: "sm" | "status_report";
+            /**
+             * Format: int64
+             * @description Characters (bytes for binary data)
+             */
+            length: number;
+            /** Format: date-time */
+            next_retry_at?: string;
+            /** @description Interface the message came in on (sip3gpp, smpp, internal …) and the peer */
+            origin: string;
+            /** @description Why it waits, or why it failed */
+            reason?: string;
+            ref_message_id?: string;
+            /** @description The sender asked for a status report */
+            report_wanted: boolean;
+            /** Format: int64 */
+            retries: number;
+            /** @description Part n of m of a concatenated message */
+            segment?: string;
+            /** @enum {string} */
+            status: "QUEUED" | "DISPATCHED" | "WAIT_TIMER" | "WAIT_EVENT" | "WAIT_TIMER_EVENT" | "DELIVERED" | "FAILED" | "EXPIRED";
+            /** Format: date-time */
+            submitted_at: string;
+            /** @description Message text; only in a reveal */
+            text?: string;
+            /** @description Recipient's number (international digits) */
+            to: string;
+        };
+        SMSRegistration: {
+            /** @description The public identity MT messages are addressed to */
+            aor: string;
+            current: boolean;
+            /** Format: date-time */
+            expires: string;
+            imsi: string;
+            msisdn: string;
+            /** @description The S-CSCF that registered it (MT messages are routed through it) */
+            scscf: string;
+        };
+        SMSState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SMSState.json
+             */
+            readonly $schema?: string;
+            /** @description The deployed SMS settings are the saved ones */
+            applied: boolean;
+            country_code: string;
+            deployed: boolean;
+            domain: string;
+            /** Format: int64 */
+            national_length: number;
+            problems: string[];
+            smsc: components["schemas"]["SMSC"];
+        };
+        SMSStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SMSStatus.json
+             */
+            readonly $schema?: string;
+            error?: string;
+            running: boolean;
+            status?: components["schemas"]["SMSCStatus"];
+        };
+        SMSTestRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SMSTestRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Sender number shown on the phone; blank uses the service centre address */
+            from?: string;
+            /** @description Up to 160 GSM 7-bit characters in one message; longer or other text goes as UCS-2 in parts of 67 */
+            text: string;
+            /** @description Recipient as a subscriber would dial it: an MSISDN, a national number, or + and the international number */
+            to: string;
+        };
+        SMSTestResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SMSTestResult.json
+             */
+            readonly $schema?: string;
+            message?: components["schemas"]["SMSMessage"];
+            /** Format: int64 */
+            parts: number;
+        };
+        Scan: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Scan.json
+             */
+            readonly $schema?: string;
+            candidates: components["schemas"]["Candidate"][];
+            database: string;
+        };
+        ScanInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ScanInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Remember the URI (stored encrypted) */
+            save?: boolean;
+            /** @description mongodb://user:password@host:27017/open5gs; empty to use the saved one */
+            uri?: string;
+        };
+        ScrapeTarget: {
+            /** Format: double */
+            duration_ms: number;
+            /** @enum {string} */
+            health: "up" | "down" | "unknown";
+            instance: string;
+            job: string;
+            last_error?: string;
+            /** Format: date-time */
+            last_scrape?: string;
+            role?: string;
+        };
+        SecretState: {
+            adm1: boolean;
+            des: boolean;
+            ki: boolean;
+            kid: boolean;
+            opc: boolean;
+            pin1: boolean;
+            pin2: boolean;
+            psk: boolean;
+            puk1: boolean;
+            puk2: boolean;
+        };
+        SecurityBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SecurityBody.json
+             */
+            readonly $schema?: string;
+            /** @description Whether passkeys work on the address in use */
+            here: components["schemas"]["PasskeyHere"];
+            passkeys: components["schemas"]["Passkey"][];
+            policy: components["schemas"]["Policy"];
+            /** @description The policy requires two-factor sign-in and this session has none yet */
+            setup_required: boolean;
+            totp_enabled: boolean;
+        };
+        ServiceAction: {
+            /** @enum {string} */
+            action: "restart" | "reload" | "start" | "stop" | "none";
+            files: string[];
+            name: string;
+            reason: string;
+            unit: string;
+        };
         ServiceInfo: {
             /** Format: date-time */
             active_since?: string;
@@ -1178,6 +5518,23 @@ export interface components {
             sub_state: string;
             title: string;
             unit_file_state: string;
+        };
+        ServingAPN: {
+            apn: string | null;
+            /** Format: int64 */
+            apn_id: number | null;
+            /** Format: int64 */
+            ip_version: number | null;
+            pcrf_session_id: string | null;
+            /** Format: int64 */
+            serving_apn_id: number;
+            serving_pgw: string | null;
+            serving_pgw_peer: string | null;
+            serving_pgw_realm: string | null;
+            /** Format: date-time */
+            serving_pgw_timestamp: string | null;
+            /** @description IP address allocated to the UE */
+            subscriber_routing: string | null;
         };
         SetPwInputBody: {
             /**
@@ -1202,13 +5559,16 @@ export interface components {
             changed?: boolean;
             comment?: string;
             condition?: string[];
+            doc?: string;
             enabled: boolean;
             key: string;
             kind: string;
             /** Format: int64 */
             line: number;
+            managed?: boolean;
             name: string;
             new?: boolean;
+            no_toggle?: string;
             secret?: boolean;
             section?: string;
             type: string;
@@ -1246,6 +5606,228 @@ export interface components {
             needs_setup: boolean;
             version: string;
         };
+        ShortCode: {
+            /** @enum {string} */
+            action: "ani" | "echo" | "parrot" | "dtmf" | "tone" | "clock" | "callback" | "ringback" | "quality" | "emergency_test" | "alias" | "reject";
+            /** @description Digits, optionally starting with * or # */
+            code: string;
+            enabled: boolean;
+            name: string;
+            param?: string;
+        };
+        SignInOptionsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SignInOptionsBody.json
+             */
+            readonly $schema?: string;
+            /** @description A passkey alone can be used to sign in here */
+            passkey_signin: boolean;
+            passkeys: components["schemas"]["PasskeyHere"];
+        };
+        Site: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Site.json
+             */
+            readonly $schema?: string;
+            database?: components["schemas"]["Database"];
+            dns?: components["schemas"]["DNS"];
+            domain?: string;
+            domain_5gc?: string;
+            epc_realm?: string;
+            hss: components["schemas"]["HSS"];
+            icscf: components["schemas"]["SIPRole"];
+            /** @description Mobile country code (3 digits) */
+            mcc: string;
+            media: components["schemas"]["Media"];
+            metrics?: components["schemas"]["Metrics"];
+            /** @description Mobile network code (2 or 3 digits) */
+            mnc: string;
+            n5: components["schemas"]["N5"];
+            ocs?: components["schemas"]["OCS"];
+            pcscf: components["schemas"]["PCSCF"];
+            pstn?: components["schemas"]["PSTN"];
+            rx: components["schemas"]["Rx"];
+            scscf: components["schemas"]["SCSCF"];
+            smsc: components["schemas"]["SMSC"];
+        };
+        SiteVersionMeta: {
+            /** Format: int64 */
+            actor_id?: number;
+            actor_name: string;
+            /** Format: date-time */
+            created: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            job_id?: number;
+            /** @enum {string} */
+            source: "ims_deploy" | "pstn_deploy" | "sms_deploy" | "addresses_apply" | "live_snapshot" | "rollback" | "auto_rollback";
+            summary: string;
+        };
+        StaticIP: {
+            apn: string | null;
+            /** Format: int64 */
+            apn_id: number | null;
+            ip_address: string | null;
+            /** Format: int64 */
+            ip_version: number | null;
+            /** Format: int64 */
+            subscriber_routing_id: number;
+        };
+        Stats: {
+            /** Format: int64 */
+            commands: number;
+            /** Format: int64 */
+            commands_failed?: number;
+            /** Format: int64 */
+            databases: number;
+            /**
+             * Format: int64
+             * @description Events counted but not stored (over the log's size limits)
+             */
+            dropped?: number;
+            /** Format: int64 */
+            errors: number;
+            /** Format: int64 */
+            events: number;
+            /** Format: int64 */
+            files_created: number;
+            /** Format: int64 */
+            files_modified: number;
+            /** Format: int64 */
+            files_removed: number;
+            /** Format: int64 */
+            files_restored?: number;
+            /** Format: int64 */
+            files_unchanged: number;
+            /** @description Successful unit actions by action (restart, reload, start, ...) */
+            service_actions?: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            warnings: number;
+        };
+        Status: {
+            grafana: components["schemas"]["GrafanaStatus"];
+            prometheus: components["schemas"]["PrometheusStatus"];
+        };
+        Subscriber: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Subscriber.json
+             */
+            readonly $schema?: string;
+            amf: string;
+            enabled: boolean;
+            extra_msisdns: string[];
+            iccid?: string;
+            ifc_path: string;
+            imsi: string;
+            msisdn: string;
+            pcscf?: string;
+            /** Format: date-time */
+            pcscf_at?: string;
+            /** @description An S-CSCF is assigned (the UE is IMS-registered) */
+            registered: boolean;
+            scscf?: string;
+            /** Format: date-time */
+            scscf_at?: string;
+        };
+        SubscriberDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SubscriberDetail.json
+             */
+            readonly $schema?: string;
+            /** @description The subscriber's APNs, default first */
+            apns: components["schemas"]["APNInfo"][];
+            auc: components["schemas"]["AUCRecord"];
+            enabled: boolean;
+            extra_msisdns: string[];
+            /** @description Absent if pyHSS has no IMS record for the IMSI */
+            ims?: components["schemas"]["IMSRecord"];
+            imsi: string;
+            /** @description APN ids in apn_list that don't exist */
+            missing_apns: number[];
+            msisdn: string;
+            /** @description An S-CSCF is assigned (the UE is IMS-registered) */
+            registered: boolean;
+            /** @description The subscriber's roaming rules */
+            roaming_rules: components["schemas"]["RoamingRuleInfo"][];
+            /** @description Which write-only values are set; the values are never returned */
+            secrets: components["schemas"]["SecretState"];
+            serving_apns: components["schemas"]["ServingAPN"][];
+            static_ips: components["schemas"]["StaticIP"][];
+            subscriber: components["schemas"]["SubscriberRecord"];
+        };
+        SubscriberOptions: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SubscriberOptions.json
+             */
+            readonly $schema?: string;
+            apns: components["schemas"]["APNInfo"][];
+            default_ifc: string;
+            default_sh_template: string;
+            ifc_templates: components["schemas"]["TemplateFile"][];
+            roaming_rules: components["schemas"]["RoamingRuleInfo"][];
+            sh_templates: components["schemas"]["TemplateFile"][];
+        };
+        SubscriberRecord: {
+            apn_list: string;
+            /** Format: int64 */
+            auc_id: number;
+            /** Format: int64 */
+            default_apn: number;
+            enabled: boolean | null;
+            imsi: string | null;
+            /** Format: date-time */
+            last_location_update_timestamp: string | null;
+            last_modified: string | null;
+            last_seen_cell_id: string | null;
+            last_seen_eci: string | null;
+            last_seen_enodeb_id: string | null;
+            last_seen_mcc: string | null;
+            last_seen_mnc: string | null;
+            last_seen_tac: string | null;
+            msisdn: string | null;
+            /**
+             * Format: int64
+             * @description Network access mode: 0 packet and circuit, 2 packet only
+             */
+            nam: number | null;
+            roaming_enabled: boolean | null;
+            roaming_rule_list: string | null;
+            serving_mme: string | null;
+            serving_mme_peer: string | null;
+            serving_mme_realm: string | null;
+            /** Format: date-time */
+            serving_mme_timestamp: string | null;
+            serving_msc: string | null;
+            /** Format: date-time */
+            serving_msc_timestamp: string | null;
+            serving_sgsn: string | null;
+            /** Format: date-time */
+            serving_sgsn_timestamp: string | null;
+            serving_vlr: string | null;
+            /** Format: date-time */
+            serving_vlr_timestamp: string | null;
+            /** Format: int64 */
+            subscribed_rau_tau_timer: number | null;
+            /** Format: int64 */
+            subscriber_id: number;
+            /** Format: int64 */
+            ue_ambr_dl: number | null;
+            /** Format: int64 */
+            ue_ambr_ul: number | null;
+        };
         SystemInfo: {
             /**
              * Format: uri
@@ -1258,6 +5840,18 @@ export interface components {
             host?: components["schemas"]["HostInfo"];
             version: string;
         };
+        TLSState: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TLSState.json
+             */
+            readonly $schema?: string;
+            ca: components["schemas"]["CertInfo"];
+            certificate: components["schemas"]["CertInfo"];
+            suggested_ips: string[];
+            suggested_names: string[];
+        };
         TOTPEnrollment: {
             /**
              * Format: uri
@@ -1268,6 +5862,113 @@ export interface components {
             otpauth_url: string;
             secret: string;
         };
+        TemplateFile: {
+            name: string;
+            /** @description Value for ifc_path / sh_template_path (pyHSS resolves it from /opt) */
+            path: string;
+        };
+        TestInBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TestInBody.json
+             */
+            readonly $schema?: string;
+            /** @description A number as a subscriber would dial it */
+            number: string;
+        };
+        TicketInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TicketInputBody.json
+             */
+            readonly $schema?: string;
+            ticket: string;
+        };
+        TimeServer: {
+            host: string;
+            /** @description Authenticate with Network Time Security */
+            nts: boolean;
+            /** @description A DNS name for several servers */
+            pool: boolean;
+            prefer: boolean;
+        };
+        TimeSettings: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TimeSettings.json
+             */
+            readonly $schema?: string;
+            allow: string[];
+            /** Format: int64 */
+            local_stratum: number;
+            servers: components["schemas"]["TimeServer"][];
+            ubuntu_pools: boolean;
+        };
+        TimeSource: {
+            address: string;
+            /** Format: double */
+            error: number;
+            /** Format: int64 */
+            last_rx: number;
+            mode: string;
+            name: string;
+            nts: boolean;
+            /** Format: double */
+            offset: number;
+            /** Format: int64 */
+            poll: number;
+            reach: string;
+            state: string;
+            /** Format: int64 */
+            stratum: number;
+        };
+        TimeState: {
+            chrony_active: boolean;
+            easyims_conf: string;
+            easyims_sources: string;
+            hostname: string;
+            sources: components["schemas"]["TimeSource"][];
+            synchronized: boolean;
+            timezone: string;
+            tracking?: components["schemas"]["TimeTracking"];
+            /** @description Ubuntu's NTS pool file is in use */
+            ubuntu_pools: boolean;
+        };
+        TimeTracking: {
+            /**
+             * Format: double
+             * @description ppm
+             */
+            frequency: number;
+            leap: string;
+            /**
+             * Format: double
+             * @description Seconds the system clock is off (positive: fast)
+             */
+            offset: number;
+            ref_id: string;
+            /** Format: date-time */
+            ref_time?: string;
+            reference: string;
+            /** Format: double */
+            rms_offset: number;
+            /** Format: double */
+            root_delay: number;
+            /** Format: double */
+            root_dispersion: number;
+            /**
+             * Format: double
+             * @description ppm
+             */
+            skew: number;
+            /** Format: int64 */
+            stratum: number;
+            /** Format: double */
+            update_interval: number;
+        };
         TotpConfirmInputBody: {
             /**
              * Format: uri
@@ -1276,6 +5977,8 @@ export interface components {
              */
             readonly $schema?: string;
             code: string;
+            /** @description Your password, to confirm it's you */
+            password: string;
             secret: string;
         };
         TotpDisableInputBody: {
@@ -1286,6 +5989,334 @@ export interface components {
              */
             readonly $schema?: string;
             password: string;
+        };
+        TotpStepInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TotpStepInputBody.json
+             */
+            readonly $schema?: string;
+            code: string;
+            ticket: string;
+        };
+        TraceAVPRow: {
+            /** Format: int32 */
+            code: number;
+            /** Format: int64 */
+            depth: number;
+            /** @description Authentication material: never shown */
+            masked: boolean;
+            name: string;
+            value: string;
+            /** Format: int32 */
+            vendor: number;
+        };
+        TraceAnalysis: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TraceAnalysis.json
+             */
+            readonly $schema?: string;
+            details: string[];
+            /** @description The function that rejected the request or stopped answering */
+            failed_at?: string;
+            /**
+             * Format: date-time
+             * @description Start of the log window
+             */
+            from: string;
+            headline: string;
+            logs: components["schemas"]["TraceLogLine"][];
+            logs_error?: string;
+            path: components["schemas"]["TraceHop"][];
+            units: string[];
+            /** Format: date-time */
+            until: string;
+            /** @enum {string} */
+            verdict: "ok" | "failed" | "incomplete" | "in_progress";
+        };
+        TraceCollectorStatus: {
+            address: string;
+            /**
+             * Format: int64
+             * @description Lost because the database could not keep up
+             */
+            dropped: number;
+            /**
+             * Format: int64
+             * @description Copies of a message already stored (reported by both ends or by the capture)
+             */
+            duplicates: number;
+            error?: string;
+            /**
+             * Format: int64
+             * @description Received while no session was active, or outside its scope
+             */
+            ignored: number;
+            /**
+             * Format: int64
+             * @description Packets that were not HEP, or neither SIP nor an N5 record of the P-CSCF
+             */
+            invalid: number;
+            listening: boolean;
+            /**
+             * Format: int64
+             * @description HEP packets received
+             */
+            received: number;
+            /** Format: int64 */
+            stored: number;
+        };
+        TraceDialog: {
+            dst: string;
+            /** Format: int64 */
+            duration_ms: number;
+            failed: boolean;
+            final_reason: string;
+            /** Format: int64 */
+            final_status: number;
+            /** Format: date-time */
+            first_ts: string;
+            from: string;
+            /** Format: int64 */
+            id: number;
+            /** @description Call-ID, or the Diameter Session-Id */
+            key: string;
+            /** @enum {string} */
+            kind: "call" | "registration" | "message" | "subscription" | "other" | "diameter";
+            /** Format: date-time */
+            last_ts: string;
+            /** Format: int64 */
+            messages: number;
+            method: string;
+            src: string;
+            state: string;
+            to: string;
+        };
+        TraceField: {
+            name: string;
+            value: string;
+        };
+        TraceFlow: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TraceFlow.json
+             */
+            readonly $schema?: string;
+            dialog: components["schemas"]["TraceDialog"];
+            messages: components["schemas"]["TraceFlowMessage"][];
+            participants: components["schemas"]["TraceParticipant"][];
+            truncated: boolean;
+        };
+        TraceFlowMessage: {
+            dst: string;
+            /** @description A failure response or Diameter error */
+            error: boolean;
+            /**
+             * Format: int64
+             * @description Index in participants
+             */
+            from: number;
+            /** Format: int64 */
+            id: number;
+            is_request: boolean;
+            label: string;
+            method: string;
+            node: string;
+            /**
+             * @description n5: a request or answer between the P-CSCF and the PCF (the P-CSCF's through the SCP, the PCF's notifications directly), reported by the P-CSCF
+             * @enum {string}
+             */
+            proto: "sip" | "diameter" | "n5";
+            /** @description Diameter related by identity, UE address and time */
+            related: boolean;
+            source: string;
+            src: string;
+            /** Format: int64 */
+            status: number;
+            /** Format: int64 */
+            to: number;
+            transport: string;
+            /** Format: date-time */
+            ts: string;
+        };
+        TraceHop: {
+            error: boolean;
+            from: string;
+            /**
+             * Format: int64
+             * @description Message id
+             */
+            id: number;
+            label: string;
+            proto: string;
+            /** Format: int64 */
+            status: number;
+            to: string;
+            /** Format: date-time */
+            ts: string;
+        };
+        TraceInterface: {
+            addresses: string[];
+            loopback: boolean;
+            name: string;
+            /** @description Carries an IMS address from the site */
+            suggested: boolean;
+        };
+        TraceLogLine: {
+            /** @description Mentions the Call-ID, a Diameter Session-Id or the user */
+            match: boolean;
+            message: string;
+            /** Format: int64 */
+            priority: number;
+            /** Format: date-time */
+            ts: string;
+            unit: string;
+        };
+        TraceMessageDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TraceMessageDetail.json
+             */
+            readonly $schema?: string;
+            avps: components["schemas"]["TraceAVPRow"][];
+            /** Format: int64 */
+            dialog_id: number;
+            dst: string;
+            dst_role: string;
+            fields: components["schemas"]["TraceField"][];
+            /** Format: int64 */
+            id: number;
+            /** @description Some authentication material was hidden */
+            masked: boolean;
+            node: string;
+            proto: string;
+            /** @description SIP text, the Diameter AVPs as text, or the N5 request or answer (HTTP/2 shown as text). Keys and vectors are masked */
+            raw: string;
+            sms?: components["schemas"]["SMSDecoded"];
+            source: string;
+            src: string;
+            src_role: string;
+            summary: string;
+            transport: string;
+            /** Format: date-time */
+            ts: string;
+        };
+        TraceParticipant: {
+            addrs: string[];
+            /** @description MO (originating) or MT (terminating) party of the call or SMS */
+            direction?: string;
+            key: string;
+            label: string;
+            /** @description IMS function, empty if unknown */
+            role: string;
+            subscriber?: components["schemas"]["TraceSubscriberRef"];
+        };
+        TraceRoleStatus: {
+            enabled: boolean;
+            error?: string;
+            label: string;
+            role: string;
+        };
+        TraceSession: {
+            active: boolean;
+            capture_id?: string;
+            /** @description Interfaces captured on (capture source) */
+            interfaces: string[];
+            /** @description Nodes whose SIP is mirrored: the CSCFs (siptrace) and pstn, the PSTN gateway (HEP) */
+            roles: string[];
+            /** @enum {string} */
+            scope: "all" | "user" | "callid" | "ip";
+            /** @description siptrace and/or capture */
+            sources: string[];
+            /** Format: date-time */
+            started: string;
+            started_by: string;
+            /** Format: date-time */
+            stopped?: string;
+            /**
+             * Format: date-time
+             * @description Absent: until stopped
+             */
+            until?: string;
+            /** @description User (number, IMSI, IMPU), Call-ID or IP address for the scope */
+            value: string;
+        };
+        TraceSettings: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TraceSettings.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Messages older than this are deleted
+             */
+            max_age_hours: number;
+            /**
+             * Format: int64
+             * @description Oldest messages are deleted beyond this count
+             */
+            max_messages: number;
+        };
+        TraceStartRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TraceStartRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description 0: until stopped (siptrace only; captures are limited to 60 minutes each and are restarted while the session lasts)
+             */
+            duration_min: number;
+            /** @description Interfaces to capture on */
+            interfaces?: string[];
+            /** @description Nodes to trace: pcscf, icscf, scscf, and pstn (the PSTN gateway, when it is on). Default: all */
+            roles?: string[];
+            /** @enum {string} */
+            scope?: "all" | "user" | "callid" | "ip";
+            /** @description siptrace (Kamailio mirrors every SIP message it handles) and/or capture (packets on the chosen interfaces, also decodes Diameter) */
+            sources: string[];
+            value?: string;
+        };
+        TraceStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TraceStatus.json
+             */
+            readonly $schema?: string;
+            agent_error?: string;
+            /** @description Packet captures held by the agent, newest first */
+            captures: components["schemas"]["CaptureInfo"][];
+            collector: components["schemas"]["TraceCollectorStatus"];
+            /** Format: int64 */
+            dialogs: number;
+            interfaces: components["schemas"]["TraceInterface"][];
+            /** Format: int64 */
+            messages: number;
+            /** Format: date-time */
+            oldest?: string;
+            /** @description SIP and Diameter ports of the site (what a capture records) */
+            ports: components["schemas"]["CapturePorts"][];
+            roles: components["schemas"]["TraceRoleStatus"][];
+            session: components["schemas"]["TraceSession"];
+            settings: components["schemas"]["TraceSettings"];
+        };
+        TraceSubscriberRef: {
+            /** @description The public identity the messages use for this UE */
+            impu?: string;
+            imsi?: string;
+            /** @description Found in the HSS; otherwise only what the messages say */
+            known: boolean;
+            msisdn?: string;
         };
         UnitActionResponse: {
             /**
@@ -1298,6 +6329,17 @@ export interface components {
             result: string;
             status: components["schemas"]["UnitStatus"];
             unit: string;
+        };
+        UnitBrief: {
+            active: string;
+            /** Format: int64 */
+            memory: number;
+            name: string;
+            /** Format: int32 */
+            restarts: number;
+            /** Format: date-time */
+            since?: string;
+            sub: string;
         };
         UnitStatus: {
             /** Format: date-time */
@@ -1317,6 +6359,87 @@ export interface components {
             sub_state: string;
             unit_file_state: string;
         };
+        UnsetItem: {
+            addable: boolean;
+            key: string;
+            managed?: boolean;
+            reason?: string;
+            set_in?: string;
+        };
+        Update: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Update.json
+             */
+            readonly $schema?: string;
+            /** @description 2G algorithm number (1–99); empty means pyHSS's default (3) */
+            algo?: string;
+            /** @description 4 hexadecimal digits */
+            amf?: string;
+            /** @description APN ids */
+            apn_list?: number[];
+            /** @description Up to 20 characters */
+            batch_name?: string;
+            /**
+             * Format: int64
+             * @description APN id; must be in apn_list
+             */
+            default_apn?: number;
+            enabled?: boolean;
+            esim?: boolean;
+            /** @description Additional MSISDNs */
+            extra_msisdns?: string[];
+            /** @description 18–20 digits (optionally ending in F); empty clears */
+            iccid?: string;
+            /** @description An iFC template from the options */
+            ifc_path?: string;
+            /** @description Up to 128 characters */
+            lpa?: string;
+            /** @description Up to 128 characters */
+            misc1?: string;
+            misc2?: string;
+            misc3?: string;
+            misc4?: string;
+            /** @description Primary MSISDN, 1–14 digits */
+            msisdn?: string;
+            /**
+             * Format: int64
+             * @description 0 packet and circuit, 2 packet only
+             */
+            nam?: number;
+            roaming_enabled?: boolean;
+            /** @description Roaming rule ids */
+            roaming_rule_list?: number[];
+            /** @description Deprecated Sh profile XML; empty clears */
+            sh_profile?: string;
+            /** @description An Sh template from the options */
+            sh_template_path?: string;
+            /** @description Up to 20 characters */
+            sim_vendor?: string;
+            /**
+             * Format: int64
+             * @description Sequence number, 0–2^48-1
+             */
+            sqn?: number;
+            /**
+             * Format: int64
+             * @description Seconds
+             */
+            subscribed_rau_tau_timer?: number;
+            /**
+             * Format: int64
+             * @description UE-AMBR downlink, bit/s
+             */
+            ue_ambr_dl?: number;
+            /**
+             * Format: int64
+             * @description UE-AMBR uplink, bit/s
+             */
+            ue_ambr_ul?: number;
+            /** @description Sh user data XML; empty clears */
+            xcap_profile?: string;
+        };
         UpdateUserInputBody: {
             /**
              * Format: uri
@@ -1328,6 +6451,18 @@ export interface components {
             display_name?: string;
             roles?: string[];
             unlock?: boolean;
+        };
+        UploadInBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UploadInBody.json
+             */
+            readonly $schema?: string;
+            /** @description PEM: the server certificate, then any intermediates */
+            certificate: string;
+            /** @description PEM private key; stored on the host only, never returned */
+            key: string;
         };
         User: {
             /**
@@ -1346,6 +6481,11 @@ export interface components {
             last_login_at?: string;
             /** Format: date-time */
             locked_until?: string;
+            /**
+             * Format: int64
+             * @description Number of registered passkeys
+             */
+            passkeys: number;
             roles: string[];
             totp_enabled: boolean;
             username: string;
@@ -1373,6 +6513,17 @@ export interface components {
             checked: number;
             ok: boolean;
             reason?: string;
+        };
+        VersionFile: {
+            deleted?: boolean;
+            language: string;
+            path: string;
+            /** Format: int64 */
+            prev_revision_id?: number;
+            rel: string;
+            /** Format: int64 */
+            revision_id: number;
+            source: string;
         };
     };
     responses: never;
@@ -1469,7 +6620,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeBody"];
+                    "application/json": components["schemas"]["LoginBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    loginPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyStepInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    loginPasskeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyOptionsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    loginTOTP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpStepInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginBody"];
                 };
             };
             /** @description Error */
@@ -1540,6 +6792,201 @@ export interface operations {
             };
         };
     };
+    passkeySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeySignInInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    passkeySignInOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyOptionsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    addPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPasskeyInputBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passkey"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    beginPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeginPasskeyInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyOptionsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    renamePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenamePasskeyInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deletePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletePasskeyInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     changeOwnPassword: {
         parameters: {
             query?: never;
@@ -1559,6 +7006,126 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSignInPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setSignInPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Policy"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSignInOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInOptionsBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -1650,6 +7217,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getCatalog: {
+        parameters: {
+            query?: {
+                /** @description Include the routing-script switches of this component */
+                component?: string;
+            };
+            header?: never;
+            path: {
+                project: "kamailio" | "pyhss" | "rtpengine" | "redis" | "mariadb";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDocs"];
+                };
             };
             /** @description Error */
             default: {
@@ -1891,6 +7492,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                all_modules?: boolean;
             };
             header?: never;
             path: {
@@ -1929,6 +7531,8 @@ export interface operations {
             query: {
                 /** @description Absolute path of the managed file */
                 path: string;
+                /** @description Also list the parameters of Kamailio modules the component doesn't load */
+                all_modules?: boolean;
             };
             header?: never;
             path: {
@@ -2023,6 +7627,109 @@ export interface operations {
             };
         };
     };
+    rollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                component: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    previewRollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                component: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackTarget"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollbackPreview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listVersions: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                component: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentVersion"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getRevision: {
         parameters: {
             query?: never;
@@ -2072,6 +7779,641 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevisionMeta"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "site" | "network" | "tracing" | "logship" | "auth" | "packetcore";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getHistoryVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "site" | "network" | "tracing" | "logship" | "auth" | "packetcore";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    previewHistoryRollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "site" | "network" | "tracing" | "logship" | "auth" | "packetcore";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPreview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    rollbackHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "site" | "network" | "tracing" | "logship" | "auth" | "packetcore";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryRollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryRollbackResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingsState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    saveBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BindingsBodyBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingsState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    applyBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyInBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BindingsBodyBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingsState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    reviewBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressReview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getBindingsTx: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingsTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    confirmBindingsTx: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    revertBindingsTx: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deployIMS: {
+        parameters: {
+            query?: {
+                /** @description Files where the new configuration replaces your conflicting edits */
+                overwrite?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Site"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIMSHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIMSOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IMSOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIMSSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IMSSiteState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    saveIMSSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Site"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IMSSiteState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    imsSiteNames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Site"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameRecord"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    previewIMSSite: {
+        parameters: {
+            query?: {
+                /** @description Also run kamailio -c on the rendered P-, I- and S-CSCF configuration */
+                validate?: boolean;
+                /** @description Files where the new configuration replaces your conflicting edits */
+                overwrite?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Site"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listSiteVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteVersionMeta"][];
                 };
             };
             /** @description Error */
@@ -2148,6 +8490,983 @@ export interface operations {
             };
         };
     };
+    getJobEvents: {
+        parameters: {
+            query?: {
+                /** @description Return events with IDs above this one */
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getJobFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangedFile"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getJobFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                file: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangedFileContent"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    downloadJobLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    queryLogs: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated function IDs (see /logs/functions); empty means all */
+                fn?: string;
+                /** @description Comma-separated unit names */
+                unit?: string;
+                /** @description Highest priority to include (0 emerg … 7 debug) */
+                prio?: number;
+                /** @description RFC 3339 start time */
+                since?: string;
+                /** @description RFC 3339 end time */
+                until?: string;
+                /** @description Text to find (case-insensitive), or an RE2 expression with re=1 */
+                q?: string;
+                /** @description Treat q as a regular expression */
+                re?: boolean;
+                /** @description Quick filter: SIP Call-ID */
+                callid?: string;
+                /** @description Quick filter: IMSI, MSISDN or IMPU */
+                sub?: string;
+                /** @description Quick filter: IP address */
+                ip?: string;
+                /** @description Return entries older than this cursor (scroll back) */
+                before?: string;
+                /** @description Return entries newer than this cursor (catch up) */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listLogDestinations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogDestination"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createLogDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogDestinationInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogDestination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getLogDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogDestination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateLogDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogDestinationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogDestination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteLogDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    acceptLogDestinationHostKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptHostKeyInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogDestination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    fetchLogDestinationHostKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogHostKeyInfo"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    rotateLogDestinationKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogDestination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    shipLogDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    testLogDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogTestResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    exportLogs: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated function IDs (see /logs/functions); empty means all */
+                fn?: string;
+                /** @description Comma-separated unit names */
+                unit?: string;
+                /** @description Highest priority to include (0 emerg … 7 debug) */
+                prio?: number;
+                /** @description RFC 3339 start time */
+                since?: string;
+                /** @description RFC 3339 end time */
+                until?: string;
+                /** @description Text to find (case-insensitive), or an RE2 expression with re=1 */
+                q?: string;
+                /** @description Treat q as a regular expression */
+                re?: boolean;
+                /** @description Quick filter: SIP Call-ID */
+                callid?: string;
+                /** @description Quick filter: IMSI, MSISDN or IMPU */
+                sub?: string;
+                /** @description Quick filter: IP address */
+                ip?: string;
+                format?: "jsonl" | "syslog";
+                /** @description Most entries; without since, the newest ones */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listLogFunctions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogFunction"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    applyNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyBodyBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    previewNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkModel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkPreview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listNetworkTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkTx"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    confirmNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    revertNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkTx"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getObservability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getOpen5GSConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Open5GSConnection"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    importOpen5GS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    scanOpen5GS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scan"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getPacketCore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoreState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkPacketCore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoreChecks"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    putPacketCoreProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileInBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoreState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     listPermissions: {
         parameters: {
             query?: never;
@@ -2164,6 +9483,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getPSTN: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PSTNState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    savePSTN: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PSTN"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PSTNState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deployPSTN: {
+        parameters: {
+            query?: {
+                /** @description Files where the new configuration replaces your conflicting edits */
+                overwrite?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PstnDeployOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getPSTNStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PSTNStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    testPSTNNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestInBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteFor"];
                 };
             };
             /** @description Error */
@@ -2483,7 +9958,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeBody"];
+                    "application/json": components["schemas"]["LoginBody"];
                 };
             };
             /** @description Error */
@@ -2526,6 +10001,665 @@ export interface operations {
             };
         };
     };
+    getSMS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    saveSMS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SMSC"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listSMSDeliveryReports: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSDeliveryReport"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deploySMS: {
+        parameters: {
+            query?: {
+                /** @description Files where the new configuration replaces your conflicting edits */
+                overwrite?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PstnDeployOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listSMSMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Only messages from or to a number containing these digits */
+                number?: string;
+                /** @description waiting: in the queue; failed: failed or expired */
+                status?: "waiting" | "delivered" | "failed" | "";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSMessage"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSMSMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSMessage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    revealSMSMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSMessage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listSMSQueue: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSMessage"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    cancelSMSMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    retrySMSMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listSMSRegistrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSRegistration"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSMSStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    sendSMSTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SMSTestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SMSTestResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listSubscribers: {
+        parameters: {
+            query?: {
+                /** @description IMSI, MSISDN or ICCID (substring) */
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Input"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscriber"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSubscriberOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriberOptions"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imsi: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriberDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imsi: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imsi: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Update"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriberDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setSubscriberKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imsi: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Keys"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setSubscriberSIMSecrets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imsi: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SIMSecrets"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getSystem: {
         parameters: {
             query?: never;
@@ -2542,6 +10676,252 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    putHostSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostInBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostTime"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getHostTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostTime"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    putHostTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostTime"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listTimezones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTLS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TLSState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    uploadTLS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadInBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TLSState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    downloadCA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    issueTLS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueInBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TLSState"];
                 };
             };
             /** @description Error */
@@ -2634,6 +11014,379 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceCapturePcap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listTraceDialogs: {
+        parameters: {
+            query?: {
+                /** @description Number, IMPU, IMSI, IP address, Call-ID or method (all words must match) */
+                q?: string;
+                /** @description Only this method; !METHOD for every method but it (the UI hides OPTIONS keepalives by default) */
+                method?: string;
+                kind?: "call" | "registration" | "message" | "subscription" | "other" | "diameter";
+                /** @description failed, incomplete, ok or a final status code */
+                status?: string;
+                /** @description RFC 3339: only dialogs active since */
+                since?: string;
+                /** @description Paging: dialogs older than this id */
+                before_id?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListOutBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceAnalysis"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceFlow"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceDialogPcap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    clearTrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceMessageDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    putTraceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraceSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    startTrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraceStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTraceStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    stopTrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceStatus"];
+                };
             };
             /** @description Error */
             default: {
@@ -2791,6 +11544,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    resetUserMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

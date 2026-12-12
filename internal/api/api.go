@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -23,8 +24,15 @@ import (
 	"github.com/paulmataruso/easyims/internal/audit"
 	"github.com/paulmataruso/easyims/internal/auth"
 	"github.com/paulmataruso/easyims/internal/configengine"
+	"github.com/paulmataruso/easyims/internal/ims"
 	"github.com/paulmataruso/easyims/internal/jobs"
+	"github.com/paulmataruso/easyims/internal/logs"
+	"github.com/paulmataruso/easyims/internal/network"
+	"github.com/paulmataruso/easyims/internal/packetcore"
 	"github.com/paulmataruso/easyims/internal/secretstore"
+	"github.com/paulmataruso/easyims/internal/subscribers"
+	"github.com/paulmataruso/easyims/internal/tlsutil"
+	"github.com/paulmataruso/easyims/internal/tracing"
 	"github.com/paulmataruso/easyims/internal/version"
 	"github.com/paulmataruso/easyims/internal/ws"
 )
@@ -43,7 +51,15 @@ type Deps struct {
 	Hub     *ws.Hub
 	Config2 *configengine.Engine
 	Secrets *secretstore.Store
-	Log     *slog.Logger
+	IMS     *ims.Provisioner
+	// Subscribers manages HSS subscribers.
+	Subscribers *subscribers.Service
+	Network     *network.Service
+	PacketCore  *packetcore.Service
+	TLS         *tlsutil.Store
+	Logs        *logs.Service // central logging and log shipping
+	Trace       *tracing.Service
+	Log         *slog.Logger
 	// SetupToken is non-empty while no administrator exists.
 	SetupToken func() string
 	// SetupDone is called after the first administrator is created.
@@ -54,6 +70,8 @@ type Deps struct {
 type Server struct {
 	d   Deps
 	api huma.API
+	// overview caches the Overview page's figures.
+	overview overviewCache
 }
 
 func init() {
@@ -66,6 +84,7 @@ type ctxKey int
 const (
 	principalKey ctxKey = iota
 	clientIPKey
+	requestInfoKey
 )
 
 func principalFrom(ctx context.Context) *auth.Principal {
@@ -104,6 +123,36 @@ func require(ctx context.Context, perm auth.Permission) (*auth.Principal, error)
 	return p, nil
 }
 
+// opAuth is what an operation's handler checks before it runs.
+type opAuth struct {
+	Public      bool     // no sign-in needed
+	Permissions []string // always checked; empty = any signed-in user
+	Conditional []string // checked only for some inputs (e.g. secret fields)
+}
+
+// annotateOperation adds the x-permission extension (from
+// permissions_gen.go) so the API reference can show what each operation
+// needs: space-separated permissions that are all required ("" = any
+// signed-in user), x-permission-conditional for those needed only for some
+// inputs, and x-public for operations that need no sign-in.
+func annotateOperation(_ *huma.OpenAPI, op *huma.Operation) {
+	a, ok := operationAuth[op.OperationID]
+	if !ok {
+		return
+	}
+	if op.Extensions == nil {
+		op.Extensions = map[string]any{}
+	}
+	if a.Public {
+		op.Extensions["x-public"] = true
+		return
+	}
+	op.Extensions["x-permission"] = strings.Join(a.Permissions, " ")
+	if len(a.Conditional) > 0 {
+		op.Extensions["x-permission-conditional"] = strings.Join(a.Conditional, " ")
+	}
+}
+
 // OpenAPISpec returns the API's OpenAPI 3.1 document (no services needed).
 func OpenAPISpec() ([]byte, error) {
 	s := &Server{}
@@ -132,29 +181,79 @@ func (s *Server) handler() http.Handler {
 	r.Route("/api/v1", func(ar chi.Router) {
 		ar.Use(s.authenticate)
 		ar.Use(s.csrf)
+		ar.Use(compressConfig)
 		ar.Get("/ws", s.serveWS)
+		// huma's own docs page loads its renderer from a CDN, which an
+		// offline appliance can't reach; the web UI has the API reference.
+		ar.Get("/docs", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/docs/api", http.StatusFound)
+		})
 
 		cfg := huma.DefaultConfig("EasyIMS API", version.Version)
 		cfg.Info.Description = "Management API for EasyIMS, the IMS stack for VoLTE and VoNR. The web UI uses only this API."
 		cfg.Servers = []*huma.Server{{URL: "/api/v1"}}
 		cfg.OpenAPIPath = "/openapi"
-		cfg.DocsPath = "/docs"
+		cfg.DocsPath = "" // see the /docs redirect above
 		cfg.SchemasPath = "/schemas"
 		cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 			"session": {Type: "apiKey", In: "cookie", Name: SessionCookie},
 			"bearer":  {Type: "http", Scheme: "bearer", Description: "API token (eims_...)"},
 		}
 		cfg.Security = []map[string][]string{{"session": {}}, {"bearer": {}}}
+		// Types from the network package get a "Network" prefix so their
+		// short names (Model, Preview, State...) don't clash with others.
+		cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", func(t reflect.Type, hint string) string {
+			name := huma.DefaultSchemaNamer(t, hint)
+			for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice {
+				t = t.Elem()
+			}
+			if strings.HasSuffix(t.PkgPath(), "/internal/network") {
+				return "Network" + name
+			}
+			if strings.HasSuffix(t.PkgPath(), "/internal/packetcore") {
+				return "Core" + name
+			}
+			if strings.HasSuffix(t.PkgPath(), "/internal/logs") && !strings.HasPrefix(name, "Log") {
+				return "Log" + name
+			}
+			if strings.HasSuffix(t.PkgPath(), "/internal/tracing") {
+				return "Trace" + name
+			}
+			return name
+		})
 		s.api = humachi.New(ar, cfg)
+		s.api.OpenAPI().OnAddOperation = append(s.api.OpenAPI().OnAddOperation, annotateOperation)
 
 		s.registerSetup()
 		s.registerAuth()
+		s.registerMFA()
 		s.registerUsers()
 		s.registerSystem()
 		s.registerServices()
 		s.registerJobs()
 		s.registerConfig()
+		s.registerIMS()
+		s.registerPSTN()
+		s.registerSMS()
+		s.registerBindings()
+		s.registerSubscribers()
+		s.registerOpen5GS()
+		s.registerNetwork()
+		s.registerPacketCore()
+		s.registerHost()
+		s.registerLogs()
+		s.registerTrace()
+		s.registerObservability()
+		s.registerOverview()
+		s.registerHistory()
 	})
+
+	// Grafana (ADR-0019): the EasyIMS session, no CSRF token (Grafana's
+	// frontend doesn't send one; the SameSite=Strict cookie and the proxy's
+	// Origin check stand in for it).
+	gp := s.grafanaProxy()
+	r.With(s.authenticate).Handle("/grafana", gp)
+	r.With(s.authenticate).Handle("/grafana/*", gp)
 
 	r.NotFound(s.staticHandler().ServeHTTP)
 	return r
@@ -168,7 +267,11 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-		if !strings.HasPrefix(r.URL.Path, "/api/v1/docs") {
+		if r.URL.Path == "/grafana" || strings.HasPrefix(r.URL.Path, "/grafana/") {
+			// Grafana runs inline scripts; only EasyIMS may frame it.
+			h.Set("X-Frame-Options", "SAMEORIGIN")
+			h.Set("Content-Security-Policy", "frame-ancestors 'self'")
+		} else {
 			// Monaco needs blob: workers and inline styles.
 			h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 		}
@@ -185,7 +288,9 @@ func (s *Server) withClientIP(next http.Handler) http.Handler {
 		if err != nil {
 			host = r.RemoteAddr
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clientIPKey, host)))
+		ctx := context.WithValue(r.Context(), clientIPKey, host)
+		ctx = context.WithValue(ctx, requestInfoKey, requestInfo{host: r.Host, tls: r.TLS != nil, ua: r.UserAgent()})
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
@@ -219,6 +324,12 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 				s.d.Log.Error("session auth failed", "err", err)
 			}
 		}
+		if p != nil && p.MFASetupRequired && !enrolAllowed(r) {
+			w.Header().Set("Content-Type", "application/problem+json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"title":"Forbidden","status":403,"detail":"` + auth.ErrSetupNeeded.Error() + `"}`))
+			return
+		}
 		if p != nil {
 			ctx = context.WithValue(ctx, principalKey, p)
 		}
@@ -226,10 +337,30 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 	})
 }
 
+// enrolAllowed lists what a session may do while the sign-in policy
+// requires it to set up two-factor sign-in first.
+func enrolAllowed(r *http.Request) bool {
+	p := strings.TrimPrefix(r.URL.Path, "/api/v1")
+	if strings.HasPrefix(p, "/auth/login") || strings.HasPrefix(p, "/auth/passkey-signin") {
+		return true
+	}
+	switch r.Method + " " + p {
+	case "GET /auth/me", "POST /auth/logout", "GET /auth/security", "GET /auth/sign-in-options", "GET /setup/status",
+		"POST /auth/totp/begin", "POST /auth/totp/confirm", "POST /auth/passkeys/options", "POST /auth/passkeys":
+		return true
+	}
+	return false
+}
+
 // csrfExempt endpoints are reachable without a session.
 var csrfExempt = map[string]bool{
-	"/api/v1/auth/login":  true,
-	"/api/v1/setup/admin": true,
+	"/api/v1/auth/login":                  true,
+	"/api/v1/auth/login/totp":             true,
+	"/api/v1/auth/login/passkey/options":  true,
+	"/api/v1/auth/login/passkey":          true,
+	"/api/v1/auth/passkey-signin/options": true,
+	"/api/v1/auth/passkey-signin":         true,
+	"/api/v1/setup/admin":                 true,
 }
 
 func (s *Server) csrf(next http.Handler) http.Handler {
@@ -292,4 +423,17 @@ func (s *Server) agentErr(err error) error {
 		return huma.Error503ServiceUnavailable("the EasyIMS agent is not running (easyims-agent.service)")
 	}
 	return s.internal(err)
+}
+
+// compressConfig gzips the configuration API's JSON responses: file views
+// and the settings catalog are large and compress well.
+func compressConfig(next http.Handler) http.Handler {
+	gz := middleware.Compress(5, "application/json")(next)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/config/") {
+			gz.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

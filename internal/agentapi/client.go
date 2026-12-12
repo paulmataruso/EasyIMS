@@ -165,3 +165,98 @@ func (c *Client) Journal(ctx context.Context, unit string, lines int, follow boo
 	}
 	return sc.Err()
 }
+
+// ProvisionDB creates a component database and account (idempotent).
+func (c *Client) ProvisionDB(ctx context.Context, req DBProvisionRequest) (*DBProvisionResponse, error) {
+	var out DBProvisionResponse
+	err := c.do(ctx, "POST", "/v1/db/provision", req, &out)
+	return &out, err
+}
+
+// Prerequisites reports whether the IMS software is installed.
+func (c *Client) Prerequisites(ctx context.Context) ([]Prerequisite, error) {
+	var out struct {
+		Items []Prerequisite `json:"items"`
+	}
+	err := c.do(ctx, "GET", "/v1/host/prerequisites", nil, &out)
+	return out.Items, err
+}
+
+// NetState returns the live network state.
+func (c *Client) NetState(ctx context.Context) (*NetState, error) {
+	var out NetState
+	return &out, c.do(ctx, "GET", "/v1/net/state", nil, &out)
+}
+
+// NetApply applies a network change; it rolls back unless committed in time.
+func (c *Client) NetApply(ctx context.Context, req NetApplyRequest) (*NetTx, error) {
+	var out NetTx
+	return &out, c.do(ctx, "POST", "/v1/net/apply", req, &out)
+}
+
+// NetCommit keeps a pending network change.
+func (c *Client) NetCommit(ctx context.Context, id string) (*NetTx, error) {
+	var out NetTx
+	return &out, c.do(ctx, "POST", "/v1/net/commit", map[string]string{"id": id}, &out)
+}
+
+// NetRollback reverts a pending network change now.
+func (c *Client) NetRollback(ctx context.Context, id string) (*NetTx, error) {
+	var out NetTx
+	return &out, c.do(ctx, "POST", "/v1/net/rollback", map[string]string{"id": id}, &out)
+}
+
+// NetTransactions lists recent network transactions, newest first.
+func (c *Client) NetTransactions(ctx context.Context) ([]NetTx, error) {
+	var out []NetTx
+	return out, c.do(ctx, "GET", "/v1/net/tx", nil, &out)
+}
+
+// KamailioRPC calls a read-only RPC method of a Kamailio role and returns its result.
+func (c *Client) KamailioRPC(ctx context.Context, role, method string, params ...any) (json.RawMessage, error) {
+	var out json.RawMessage
+	return out, c.do(ctx, "POST", "/v1/ims/kamailio-rpc", KamailioRPCRequest{Role: role, Method: method, Params: params}, &out)
+}
+
+// Rtpengine sends a read-only ng command to rtpengine and returns its reply.
+func (c *Client) Rtpengine(ctx context.Context, command string) (json.RawMessage, error) {
+	var out json.RawMessage
+	return out, c.do(ctx, "POST", "/v1/ims/rtpengine", RtpengineRequest{Command: command}, &out)
+}
+
+// Asterisk runs a read-only PSTN gateway query.
+func (c *Client) Asterisk(ctx context.Context, command, arg string) (string, error) {
+	var out AsteriskResponse
+	err := c.do(ctx, "POST", "/v1/ims/asterisk", AsteriskRequest{Command: command, Arg: arg}, &out)
+	return out.Output, err
+}
+
+// IPsec counts the P-CSCF's IPsec security associations with UEs.
+func (c *Client) IPsec(ctx context.Context, req IPsecRequest) (*IPsecCounts, error) {
+	var out IPsecCounts
+	return &out, c.do(ctx, "POST", "/v1/ims/ipsec", req, &out)
+}
+
+// TimeState returns the host's clock state.
+func (c *Client) TimeState(ctx context.Context) (*TimeState, error) {
+	var out TimeState
+	return &out, c.do(ctx, "GET", "/v1/host/time", nil, &out)
+}
+
+// TimeApply replaces EasyIMS's chrony files and restarts chrony.
+func (c *Client) TimeApply(ctx context.Context, req TimeApplyRequest) (*TimeState, error) {
+	var out TimeState
+	return &out, c.do(ctx, "POST", "/v1/host/time", req, &out)
+}
+
+// Timezones lists the timezones the host knows.
+func (c *Client) Timezones(ctx context.Context) ([]string, error) {
+	var out []string
+	return out, c.do(ctx, "GET", "/v1/host/timezones", nil, &out)
+}
+
+// HostSettings changes the timezone and/or hostname.
+func (c *Client) HostSettings(ctx context.Context, req HostSettingsRequest) (*TimeState, error) {
+	var out TimeState
+	return &out, c.do(ctx, "POST", "/v1/host/settings", req, &out)
+}

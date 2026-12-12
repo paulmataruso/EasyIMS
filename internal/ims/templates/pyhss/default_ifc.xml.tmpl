@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IMSSubscription>
+  <PrivateID>{{ iFC_vars.imsi }}@[[.Domain]]</PrivateID>
+  <ServiceProfile>
+    <PublicIdentity>
+      <BarringIndication>0</BarringIndication>
+      <Identity>sip:{{ iFC_vars.msisdn }}@[[.Domain]]</Identity>
+    </PublicIdentity>
+    <PublicIdentity>
+      <BarringIndication>0</BarringIndication>
+      <Identity>tel:{{ iFC_vars.msisdn }}</Identity>
+    </PublicIdentity>
+    <PublicIdentity>
+      <BarringIndication>0</BarringIndication>
+      <Identity>sip:{{ iFC_vars.imsi }}@[[.Domain]]</Identity>
+    </PublicIdentity>
+
+[[- if .SMSC.Enabled]]
+    <!-- SMS over IMS: originating MESSAGEs that carry SMS go to the SMSC
+         (the S-CSCF relays them first; this covers an S-CSCF without that
+         relay). REGISTER below: third-party registration, which tells the
+         SMSC where to deliver and wakes the UE's waiting messages. -->
+    <InitialFilterCriteria>
+      <Priority>20</Priority>
+      <TriggerPoint>
+        <ConditionTypeCNF>1</ConditionTypeCNF>
+        <SPT>
+          <ConditionNegated>0</ConditionNegated>
+          <Group>0</Group>
+          <Method>MESSAGE</Method>
+          <Extension></Extension>
+        </SPT>
+        <SPT>
+          <ConditionNegated>1</ConditionNegated>
+          <Group>1</Group>
+          <SIPHeader>
+            <Header>Server</Header>
+          </SIPHeader>
+        </SPT>
+        <SPT>
+          <ConditionNegated>0</ConditionNegated>
+          <Group>2</Group>
+          <SessionCase>0</SessionCase>
+          <Extension></Extension>
+        </SPT>
+        <SPT>
+          <ConditionNegated>0</ConditionNegated>
+          <Group>3</Group>
+          <SIPHeader>
+            <Header>Content-Type</Header>
+            <Content>application/vnd.3gpp.sms</Content>
+          </SIPHeader>
+        </SPT>
+      </TriggerPoint>
+      <ApplicationServer>
+        <ServerName>sip:smsc.[[.Domain]]:[[.SMSC.Port]]</ServerName>
+        <DefaultHandling>0</DefaultHandling>
+      </ApplicationServer>
+    </InitialFilterCriteria>
+
+    <InitialFilterCriteria>
+      <Priority>10</Priority>
+      <TriggerPoint>
+        <ConditionTypeCNF>1</ConditionTypeCNF>
+        <SPT>
+          <ConditionNegated>0</ConditionNegated>
+          <Group>0</Group>
+          <Method>REGISTER</Method>
+          <Extension></Extension>
+        </SPT>
+      </TriggerPoint>
+      <ApplicationServer>
+        <ServerName>sip:smsc.[[.Domain]]:[[.SMSC.Port]]</ServerName>
+        <DefaultHandling>0</DefaultHandling>
+      </ApplicationServer>
+    </InitialFilterCriteria>
+[[- end]]
+  </ServiceProfile>
+</IMSSubscription>

@@ -28,11 +28,17 @@ import (
 	"github.com/paulmataruso/easyims/internal/auth"
 	"github.com/paulmataruso/easyims/internal/configengine"
 	"github.com/paulmataruso/easyims/internal/db"
+	"github.com/paulmataruso/easyims/internal/ims"
 	"github.com/paulmataruso/easyims/internal/jobs"
 	"github.com/paulmataruso/easyims/internal/logging"
+	"github.com/paulmataruso/easyims/internal/logs"
+	"github.com/paulmataruso/easyims/internal/network"
+	"github.com/paulmataruso/easyims/internal/packetcore"
 	"github.com/paulmataruso/easyims/internal/secrets"
 	"github.com/paulmataruso/easyims/internal/secretstore"
+	"github.com/paulmataruso/easyims/internal/subscribers"
 	"github.com/paulmataruso/easyims/internal/tlsutil"
+	"github.com/paulmataruso/easyims/internal/tracing"
 	"github.com/paulmataruso/easyims/internal/version"
 	"github.com/paulmataruso/easyims/internal/ws"
 )
@@ -104,7 +110,36 @@ func run(cfgPath string) error {
 	}
 	agent := agentapi.NewClient(cfg.Agent.Socket)
 	store := secretstore.New(database, box)
-	engine := configengine.New(database, agent, store, runner, auditLog, hub, log, configengine.DefaultComponents())
+	// Workflows that run as jobs use the traced agent: every privileged
+	// operation they make is recorded in the job's detailed log.
+	traced := jobs.Trace(agent)
+	engine := configengine.New(database, traced, store, runner, auditLog, hub, log, configengine.DefaultComponents())
+	provisioner := ims.NewProvisioner(database, traced, store, runner, auditLog, engine, log)
+	subs := subscribers.New(store, log)
+	netSvc := network.NewService(database, agent, auditLog, func(ctx context.Context) network.Services {
+		out := network.Services{}
+		if host, port, err := net.SplitHostPort(cfg.HTTP.Listen); err == nil {
+			out.Bindings = append(out.Bindings, network.Binding{Address: host, UsedBy: "The EasyIMS web UI", Proto: "tcp", Ports: port, From: network.FromMgmt})
+		}
+		st, err := provisioner.Load(ctx)
+		if err != nil || !st.Deployed {
+			return out
+		}
+		// The site in force, not the draft: the firewall follows what runs.
+		site := st.Live()
+		out.Bindings = append(out.Bindings, ims.FirewallBindings(site)...)
+		out.CorePeers, out.CarrierPeers = ims.FirewallPeers(ctx, site)
+		return out
+	})
+	provisioner.SetNetwork(netSvc)
+	// One change waits for confirmation at a time: a network change is
+	// refused while a service-address change is pending.
+	netSvc.SetGuard(provisioner.Addresses().Busy)
+	// A service-address change left pending or half-done by a previous
+	// run is rolled back now if its deadline passed (or re-armed).
+	if err := provisioner.Addresses().Recover(ctx); err != nil {
+		log.Warn("recover the service-address change", "err", err)
+	}
 
 	known := map[string]bool{"easyims-api.service": true, "easyims-agent.service": true}
 	for _, c := range engine.Components() {
@@ -112,23 +147,91 @@ func run(cfgPath string) error {
 			known[u] = true
 		}
 	}
-	hub.SetStreamStarter(api.LogStreamStarter(agent, func(u string) bool { return known[u] }))
+	logSvc := logs.NewService(database, agent, store, auditLog, engine.Components, log)
+	hub.SetStreamStarter(api.LogStreamStarter(agent, func(u string) bool { return known[u] }, logSvc.StartStream))
 
 	setup, err := newSetupToken(ctx, cfg.StateDir, authSvc, log)
 	if err != nil {
 		return err
 	}
 
+	// The UI certificate: created self-signed on first start, then replaced
+	// from the GUI (appliance CA or upload) without a restart.
+	var tlsStore *tlsutil.Store
+	if !cfg.HTTP.Insecure {
+		host, _, _ := net.SplitHostPort(cfg.HTTP.Listen)
+		var ips []net.IP
+		if ip := net.ParseIP(host); ip != nil && !ip.IsLoopback() && !ip.IsUnspecified() {
+			ips = append(ips, ip)
+		}
+		created, err := tlsutil.EnsureSelfSigned(cfg.HTTP.TLSCert, cfg.HTTP.TLSKey, ips)
+		if err != nil {
+			return fmt.Errorf("tls: %w", err)
+		}
+		if tlsStore, err = tlsutil.NewStore(cfg.HTTP.TLSCert, cfg.HTTP.TLSKey); err != nil {
+			return fmt.Errorf("tls: %w", err)
+		}
+		if created {
+			// A fresh install: serve a certificate from the appliance CA right
+			// away, so trusting the downloadable CA once is enough.
+			if _, err := tlsStore.Issue(tlsutil.HostNames(), append(ips, net.IPv4(127, 0, 0, 1))); err != nil {
+				log.Warn("issuing the first UI certificate from the appliance CA failed; serving a self-signed one", "err", err)
+			} else {
+				log.Info("issued the UI certificate from the appliance CA", "cert", cfg.HTTP.TLSCert)
+			}
+		}
+		if renewed, err := tlsStore.RenewIfDue(); err != nil {
+			log.Warn("renewing the UI certificate failed", "err", err)
+		} else if renewed {
+			log.Info("renewed the UI certificate from the appliance CA")
+		}
+		go func() {
+			t := time.NewTicker(24 * time.Hour)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					if renewed, err := tlsStore.RenewIfDue(); err != nil {
+						log.Warn("renewing the UI certificate failed", "err", err)
+					} else if renewed {
+						log.Info("renewed the UI certificate from the appliance CA")
+					}
+				}
+			}
+		}()
+	}
+
+	traceSvc := tracing.New(database, provisioner, agent, hub, log)
+	traceSvc.SetSubscriberFinder(func(ctx context.Context, id string) (string, string, bool) {
+		x, err := subs.Find(ctx, id)
+		if err != nil {
+			return "", "", false
+		}
+		return x.IMSI, x.MSISDN, true
+	})
 	handler := api.New(api.Deps{
-		Config: cfg, DB: database, Auth: authSvc, Audit: auditLog, Agent: agent, Jobs: runner, Hub: hub,
+		Config: cfg, DB: database, Auth: authSvc, Audit: auditLog, Agent: agent, Jobs: runner, Hub: hub, IMS: provisioner, Subscribers: subs, Network: netSvc,
+		PacketCore: packetcore.NewService(database, provisioner, netSvc, agent), TLS: tlsStore,
 		Config2: engine, Secrets: store, Log: log, SetupToken: setup.get, SetupDone: setup.done,
+		Logs: logSvc, Trace: traceSvc,
 	})
 
 	_ = auditLog.Write(ctx, audit.Entry{Actor: audit.SystemActor, Action: "system.start", Details: map[string]any{"version": version.Version}})
 
+	// SIP trace: HEP collector on loopback, capture reader, retention.
+	traceSvc.Run(ctx)
+
 	var bg sync.WaitGroup
-	bg.Add(2)
+	bg.Add(4)
 	go func() { defer bg.Done(); engine.Watch(ctx, 20*time.Second) }()
+	// The Overview's trends of calls and IPsec SAs, which Prometheus lacks.
+	go func() { defer bg.Done(); provisioner.RecordOverview(ctx, agent) }()
+	// Log shipping runs here, reading the journal through the agent: the
+	// private keys stay in this process (decrypted from the secret store
+	// only when used) and the root agent never talks to remote servers.
+	go func() { defer bg.Done(); logSvc.Run(ctx) }()
 	go func() {
 		defer bg.Done()
 		t := time.NewTicker(10 * time.Minute)
@@ -163,21 +266,12 @@ func run(cfgPath string) error {
 			errCh <- srv.Serve(ln)
 			return
 		}
-		host, _, _ := net.SplitHostPort(cfg.HTTP.Listen)
-		var ips []net.IP
-		if ip := net.ParseIP(host); ip != nil && !ip.IsLoopback() {
-			ips = append(ips, ip)
-		}
-		created, err := tlsutil.EnsureSelfSigned(cfg.HTTP.TLSCert, cfg.HTTP.TLSKey, ips)
-		if err != nil {
-			errCh <- fmt.Errorf("tls: %w", err)
+		if tlsStore == nil {
+			errCh <- errors.New("tls: no certificate store")
 			return
 		}
-		if created {
-			log.Info("created a self-signed TLS certificate", "cert", cfg.HTTP.TLSCert)
-		}
-		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-		errCh <- srv.ServeTLS(ln, cfg.HTTP.TLSCert, cfg.HTTP.TLSKey)
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: tlsStore.GetCertificate}
+		errCh <- srv.ServeTLS(ln, "", "")
 	}()
 
 	select {

@@ -1,0 +1,174 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/paulmataruso/easyims/internal/audit"
+	"github.com/paulmataruso/easyims/internal/auth"
+	"github.com/paulmataruso/easyims/internal/subscribers"
+)
+
+func subErr(err error) error {
+	var he *subscribers.HSSError
+	switch {
+	case errors.Is(err, subscribers.ErrNotFound):
+		return huma.Error404NotFound(err.Error())
+	case errors.Is(err, subscribers.ErrInvalid):
+		return huma.Error422UnprocessableEntity(err.Error())
+	case errors.Is(err, subscribers.ErrExists):
+		return huma.Error409Conflict(err.Error())
+	case errors.As(err, &he):
+		return huma.Error502BadGateway(he.Error())
+	}
+	return huma.Error503ServiceUnavailable(err.Error())
+}
+
+type imsiPath struct {
+	IMSI string `path:"imsi" pattern:"^[0-9]{15}$"`
+}
+
+func (s *Server) registerSubscribers() {
+	tags := []string{"subscribers"}
+	svc := s.d.Subscribers
+
+	type listInput struct {
+		Q      string `query:"q" maxLength:"32" doc:"IMSI, MSISDN or ICCID (substring)"`
+		Limit  int    `query:"limit" default:"50" minimum:"1" maximum:"500"`
+		Offset int    `query:"offset" minimum:"0"`
+	}
+	huma.Register(s.api, huma.Operation{OperationID: "listSubscribers", Method: http.MethodGet, Path: "/subscribers", Summary: "IMS subscribers in the HSS", Tags: tags},
+		func(ctx context.Context, in *listInput) (*struct{ Body subscribers.Page }, error) {
+			if _, err := require(ctx, auth.PermSubscribersRead); err != nil {
+				return nil, err
+			}
+			p, err := svc.List(ctx, in.Q, in.Limit, in.Offset)
+			if err != nil {
+				return nil, subErr(err)
+			}
+			return &struct{ Body subscribers.Page }{Body: *p}, nil
+		})
+
+	huma.Register(s.api, huma.Operation{OperationID: "getSubscriberOptions", Method: http.MethodGet, Path: "/subscribers/options",
+		Summary: "APNs, roaming rules and iFC/Sh templates a subscriber can use", Tags: tags},
+		func(ctx context.Context, _ *struct{}) (*struct{ Body subscribers.SubscriberOptions }, error) {
+			if _, err := require(ctx, auth.PermSubscribersRead); err != nil {
+				return nil, err
+			}
+			o, err := svc.Options(ctx)
+			if err != nil {
+				return nil, subErr(err)
+			}
+			return &struct{ Body subscribers.SubscriberOptions }{Body: *o}, nil
+		})
+
+	huma.Register(s.api, huma.Operation{OperationID: "getSubscriber", Method: http.MethodGet, Path: "/subscribers/{imsi}",
+		Summary: "Everything the HSS holds about a subscriber (never key material; secrets only as set/not set)", Tags: tags},
+		func(ctx context.Context, in *imsiPath) (*struct{ Body subscribers.SubscriberDetail }, error) {
+			if _, err := require(ctx, auth.PermSubscribersRead); err != nil {
+				return nil, err
+			}
+			x, err := svc.Detail(ctx, in.IMSI)
+			if err != nil {
+				return nil, subErr(err)
+			}
+			return &struct{ Body subscribers.SubscriberDetail }{Body: *x}, nil
+		})
+
+	type createInput struct {
+		Body subscribers.Input
+	}
+	huma.Register(s.api, huma.Operation{OperationID: "createSubscriber", Method: http.MethodPost, Path: "/subscribers",
+		Summary: "Add a subscriber to the HSS (keys are written to the HSS only)", Tags: tags, DefaultStatus: http.StatusCreated},
+		func(ctx context.Context, in *createInput) (*struct{ Body subscribers.Subscriber }, error) {
+			if _, err := require(ctx, auth.PermSubscribersWrite); err != nil {
+				return nil, err
+			}
+			x, err := svc.Create(ctx, in.Body)
+			details := map[string]any{"msisdn": in.Body.MSISDN, "iccid": in.Body.ICCID, "keys": "set"}
+			if err != nil {
+				s.auditWrite(ctx, audit.Entry{Action: "subscriber.create", TargetType: "subscriber", TargetID: in.Body.IMSI, Result: audit.ResultFailure, Error: err.Error(), Details: details})
+				return nil, subErr(err)
+			}
+			s.auditWrite(ctx, audit.Entry{Action: "subscriber.create", TargetType: "subscriber", TargetID: x.IMSI, Details: details})
+			return &struct{ Body subscribers.Subscriber }{Body: *x}, nil
+		})
+
+	type updateInput struct {
+		IMSI string `path:"imsi" pattern:"^[0-9]{15}$"`
+		Body subscribers.Update
+	}
+	huma.Register(s.api, huma.Operation{OperationID: "updateSubscriber", Method: http.MethodPatch, Path: "/subscribers/{imsi}",
+		Summary: "Change subscriber fields; only fields that differ are written, and a partly failed change is undone", Tags: tags},
+		func(ctx context.Context, in *updateInput) (*struct{ Body subscribers.SubscriberDetail }, error) {
+			if _, err := require(ctx, auth.PermSubscribersWrite); err != nil {
+				return nil, err
+			}
+			x, fields, err := svc.Update(ctx, in.IMSI, in.Body)
+			if err != nil {
+				// Field names only: the request's values stay out of the audit trail.
+				s.auditWrite(ctx, audit.Entry{Action: "subscriber.update", TargetType: "subscriber", TargetID: in.IMSI, Result: audit.ResultFailure,
+					Error: err.Error(), Details: map[string]any{"requested": in.Body.Fields()}})
+				return nil, subErr(err)
+			}
+			if len(fields) > 0 {
+				s.auditWrite(ctx, audit.Entry{Action: "subscriber.update", TargetType: "subscriber", TargetID: in.IMSI, Details: map[string]any{"fields": fields}})
+			}
+			return &struct{ Body subscribers.SubscriberDetail }{Body: *x}, nil
+		})
+
+	type secretsInput struct {
+		IMSI string `path:"imsi" pattern:"^[0-9]{15}$"`
+		Body subscribers.SIMSecrets
+	}
+	huma.Register(s.api, huma.Operation{OperationID: "setSubscriberSIMSecrets", Method: http.MethodPut, Path: "/subscribers/{imsi}/sim-secrets",
+		Summary: "Replace or clear the SIM's PINs, PUKs, ADM1 and OTA keys; the values are written to the HSS only", Tags: tags, DefaultStatus: http.StatusNoContent},
+		func(ctx context.Context, in *secretsInput) (*struct{}, error) {
+			if _, err := require(ctx, auth.PermSubscribersWrite); err != nil {
+				return nil, err
+			}
+			set, cleared, err := svc.SetSIMSecrets(ctx, in.IMSI, in.Body)
+			if err != nil {
+				s.auditWrite(ctx, audit.Entry{Action: "subscriber.sim_secrets", TargetType: "subscriber", TargetID: in.IMSI, Result: audit.ResultFailure, Error: err.Error()})
+				return nil, subErr(err)
+			}
+			s.auditWrite(ctx, audit.Entry{Action: "subscriber.sim_secrets", TargetType: "subscriber", TargetID: in.IMSI,
+				Details: map[string]any{"replaced": set, "cleared": cleared}})
+			return nil, nil
+		})
+
+	type keysInput struct {
+		IMSI string `path:"imsi" pattern:"^[0-9]{15}$"`
+		Body subscribers.Keys
+	}
+	huma.Register(s.api, huma.Operation{OperationID: "setSubscriberKeys", Method: http.MethodPut, Path: "/subscribers/{imsi}/keys",
+		Summary: "Replace K/OPc (SIM swap); the values are written to the HSS only", Tags: tags, DefaultStatus: http.StatusNoContent},
+		func(ctx context.Context, in *keysInput) (*struct{}, error) {
+			if _, err := require(ctx, auth.PermSubscribersWrite); err != nil {
+				return nil, err
+			}
+			err := svc.SetKeys(ctx, in.IMSI, in.Body)
+			if err != nil {
+				s.auditWrite(ctx, audit.Entry{Action: "subscriber.keys", TargetType: "subscriber", TargetID: in.IMSI, Result: audit.ResultFailure, Error: err.Error()})
+				return nil, subErr(err)
+			}
+			s.auditWrite(ctx, audit.Entry{Action: "subscriber.keys", TargetType: "subscriber", TargetID: in.IMSI, Details: map[string]any{"keys": "replaced"}})
+			return nil, nil
+		})
+
+	huma.Register(s.api, huma.Operation{OperationID: "deleteSubscriber", Method: http.MethodDelete, Path: "/subscribers/{imsi}", Summary: "Remove a subscriber from the HSS", Tags: tags, DefaultStatus: http.StatusNoContent},
+		func(ctx context.Context, in *imsiPath) (*struct{}, error) {
+			if _, err := require(ctx, auth.PermSubscribersWrite); err != nil {
+				return nil, err
+			}
+			if err := svc.Delete(ctx, in.IMSI); err != nil {
+				s.auditWrite(ctx, audit.Entry{Action: "subscriber.delete", TargetType: "subscriber", TargetID: in.IMSI, Result: audit.ResultFailure, Error: err.Error()})
+				return nil, subErr(err)
+			}
+			s.auditWrite(ctx, audit.Entry{Action: "subscriber.delete", TargetType: "subscriber", TargetID: in.IMSI})
+			return nil, nil
+		})
+}

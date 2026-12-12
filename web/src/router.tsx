@@ -1,47 +1,116 @@
-import { lazy, Suspense } from 'react'
-import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
-import type { QueryClient } from '@tanstack/react-query'
-import { AppShell } from '@/components/layout/AppShell'
-import { Spinner } from '@/components/ui'
-import { fetchMe, meKey } from '@/lib/auth'
-import { api } from '@/lib/api'
-import { LoginPage } from '@/routes/login'
-import { SetupPage } from '@/routes/setup'
-import { OverviewPage } from '@/routes/overview'
-import { ServicesPage } from '@/routes/services'
-import { LogsPage } from '@/routes/logs'
-import { ConfigIndexPage } from '@/routes/config-index'
-import { JobsPage, JobPage } from '@/routes/jobs'
-import { AuditPage } from '@/routes/audit'
-import { UsersPage } from '@/routes/users'
-import { ProfilePage } from '@/routes/profile'
-import { SecretsPage } from '@/routes/secrets'
+import { lazy, Suspense } from "react";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { AppShell } from "@/components/layout/AppShell";
+import { Spinner } from "@/components/ui";
+import { fetchMe, meKey } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { LoginPage } from "@/routes/login";
+import { SetupPage } from "@/routes/setup";
+import { SecuritySetupPage } from "@/routes/security-setup";
+import { OverviewPage } from "@/routes/overview";
+import { ServicesPage } from "@/routes/services";
+import { LogsPage, validateLogsSearch } from "@/routes/logs";
+import { ConfigIndexPage } from "@/routes/config-index";
+import { JobsPage, JobPage } from "@/routes/jobs";
+import { AuditPage } from "@/routes/audit";
+import { UsersPage } from "@/routes/users";
+import { ProfilePage } from "@/routes/profile";
+import { SecretsPage } from "@/routes/secrets";
+import { IMSSetupPage } from "@/routes/ims-setup";
+import { PSTNPage, validatePSTNSearch } from "@/routes/pstn";
+import { SMSPage, validateSMSSearch } from "@/routes/sms";
+import { SubscribersPage } from "@/routes/subscribers";
+import { NetworkPage } from "@/routes/network";
+import { HealthPage } from "@/routes/health";
+import { DashboardsPage } from "@/routes/dashboards";
+import { PacketCorePage } from "@/routes/packet-core";
+import { SystemPage } from "@/routes/system";
+import { SubscriberDetailPage } from "@/routes/subscriber-detail";
 
 // The component workspace pulls in Monaco; load it on demand.
-const ComponentPage = lazy(() => import('@/routes/component').then((m) => ({ default: m.ComponentPage })))
+const ComponentPage = lazy(() =>
+  import("@/routes/component").then((m) => ({ default: m.ComponentPage })),
+);
+
+// The SIP trace pages carry the explanation knowledge base; load on demand.
+const TracePage = lazy(() =>
+  import("@/routes/trace").then((m) => ({ default: m.TracePage })),
+);
+const TraceDetailPage = lazy(() =>
+  import("@/routes/trace-detail").then((m) => ({
+    default: m.TraceDetailPage,
+  })),
+);
+
+// The built-in documentation carries its pages and diagrams; load on demand.
+const DocsPage = lazy(() =>
+  import("@/routes/docs").then((m) => ({ default: m.DocsPage })),
+);
+
+// The API reference reads the live OpenAPI document and bundles the
+// try-it console's JSON editor; load on demand.
+const ApiDocsPage = lazy(() =>
+  import("@/routes/api-docs").then((m) => ({ default: m.ApiDocsPage })),
+);
+const ApiOperationPage = lazy(() =>
+  import("@/routes/api-docs").then((m) => ({ default: m.ApiOperationPage })),
+);
 
 export function makeRouter(qc: QueryClient) {
-  const root = createRootRoute({ component: () => <Outlet /> })
+  const root = createRootRoute({ component: () => <Outlet /> });
 
   const login = createRoute({
     getParentRoute: () => root,
-    path: '/login',
+    path: "/login",
     component: LoginPage,
-    validateSearch: (s: Record<string, unknown>): { next?: string } => (typeof s.next === 'string' ? { next: s.next } : {}),
-  })
-  const setup = createRoute({ getParentRoute: () => root, path: '/setup', component: SetupPage })
+    validateSearch: (s: Record<string, unknown>): { next?: string } =>
+      typeof s.next === "string" ? { next: s.next } : {},
+  });
+  const setup = createRoute({
+    getParentRoute: () => root,
+    path: "/setup",
+    component: SetupPage,
+  });
+  const securitySetup = createRoute({
+    getParentRoute: () => root,
+    path: "/security-setup",
+    component: SecuritySetupPage,
+    beforeLoad: async () => {
+      const me = await qc.fetchQuery({
+        queryKey: meKey,
+        queryFn: fetchMe,
+        staleTime: 0,
+      });
+      if (!me) throw redirect({ to: "/login" });
+      if (!me.mfa_setup_required) throw redirect({ to: "/" });
+    },
+  });
 
   const app = createRoute({
     getParentRoute: () => root,
-    id: 'app',
+    id: "app",
     beforeLoad: async ({ location }) => {
-      const me = await qc.fetchQuery({ queryKey: meKey, queryFn: fetchMe, staleTime: 60_000 })
+      const me = await qc.fetchQuery({
+        queryKey: meKey,
+        queryFn: fetchMe,
+        staleTime: 60_000,
+      });
       if (!me) {
-        const { data } = await api.GET('/setup/status')
-        if (data?.needs_setup) throw redirect({ to: '/setup' })
-        throw redirect({ href: `/login?next=${encodeURIComponent(location.href)}` })
+        const { data } = await api.GET("/setup/status");
+        if (data?.needs_setup) throw redirect({ to: "/setup" });
+        throw redirect({
+          href: `/login?next=${encodeURIComponent(location.href)}`,
+        });
       }
-      return { me }
+      if (me.mfa_setup_required) throw redirect({ to: "/security-setup" });
+      return { me };
     },
     component: () => (
       <AppShell>
@@ -56,38 +125,94 @@ export function makeRouter(qc: QueryClient) {
         </Suspense>
       </AppShell>
     ),
-  })
+  });
 
-  const route = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => app, path, component })
+  const route = <P extends string>(path: P, component: () => React.ReactNode) =>
+    createRoute({ getParentRoute: () => app, path, component });
 
   const tree = root.addChildren([
     login,
     setup,
+    securitySetup,
     app.addChildren([
-      route('/', OverviewPage),
-      route('/services', ServicesPage),
+      route("/", OverviewPage),
+      route("/services", ServicesPage),
       createRoute({
         getParentRoute: () => app,
-        path: '/logs',
+        path: "/logs",
         component: LogsPage,
-        validateSearch: (s: Record<string, unknown>): { unit?: string } => (typeof s.unit === 'string' ? { unit: s.unit } : {}),
+        validateSearch: validateLogsSearch,
       }),
-      route('/config', ConfigIndexPage),
-      route('/config/$component', () => <ComponentPage />),
-      route('/jobs', JobsPage),
-      route('/jobs/$id', JobPage),
-      route('/audit', AuditPage),
-      route('/users', UsersPage),
-      route('/profile', ProfilePage),
-      route('/secrets', SecretsPage),
+      createRoute({
+        getParentRoute: () => app,
+        path: "/trace",
+        component: () => <TracePage />,
+        // Filters a link can open the trace with (the Overview's cards).
+        validateSearch: (
+          s: Record<string, unknown>,
+        ): { kind?: string; status?: string } => ({
+          ...(typeof s.kind === "string" ? { kind: s.kind } : {}),
+          ...(typeof s.status === "string" ? { status: s.status } : {}),
+        }),
+      }),
+      createRoute({
+        getParentRoute: () => app,
+        path: "/trace/$id",
+        component: () => <TraceDetailPage />,
+        validateSearch: (s: Record<string, unknown>): { view?: string } =>
+          typeof s.view === "string" ? { view: s.view } : {},
+      }),
+      route("/ims", IMSSetupPage),
+      createRoute({
+        getParentRoute: () => app,
+        path: "/pstn",
+        component: PSTNPage,
+        validateSearch: validatePSTNSearch,
+      }),
+      createRoute({
+        getParentRoute: () => app,
+        path: "/sms",
+        component: SMSPage,
+        validateSearch: validateSMSSearch,
+      }),
+      route("/subscribers", SubscribersPage),
+      route("/network", NetworkPage),
+      route("/health", HealthPage),
+      route("/dashboards", DashboardsPage),
+      route("/packet-core", PacketCorePage),
+      route("/system", SystemPage),
+      createRoute({
+        getParentRoute: () => app,
+        path: "/subscribers/$imsi",
+        component: SubscriberDetailPage,
+        validateSearch: (s: Record<string, unknown>): { tab?: string } =>
+          typeof s.tab === "string" ? { tab: s.tab } : {},
+      }),
+      route("/config", ConfigIndexPage),
+      route("/config/$component", () => <ComponentPage />),
+      route("/jobs", JobsPage),
+      route("/jobs/$id", JobPage),
+      route("/audit", AuditPage),
+      route("/users", UsersPage),
+      route("/profile", ProfilePage),
+      route("/secrets", SecretsPage),
+      route("/docs", () => <DocsPage />),
+      route("/docs/$section/$slug", () => <DocsPage />),
+      // Static "api" segment: ranks above /docs/$section/$slug.
+      route("/docs/api", () => <ApiDocsPage />),
+      route("/docs/api/$operationId", () => <ApiOperationPage />),
     ]),
-  ])
+  ]);
 
-  return createRouter({ routeTree: tree, defaultPreload: 'intent', context: {} })
+  return createRouter({
+    routeTree: tree,
+    defaultPreload: "intent",
+    context: {},
+  });
 }
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof makeRouter>
+    router: ReturnType<typeof makeRouter>;
   }
 }

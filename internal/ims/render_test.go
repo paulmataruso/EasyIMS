@@ -1,0 +1,106 @@
+package ims
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/paulmataruso/easyims/internal/configengine"
+)
+
+func testSite() Site {
+	s := Defaults()
+	s.PCSCF.IP = "192.0.2.10"
+	s.Rx.PeerIP = "192.0.2.20"
+	return s
+}
+
+func TestRenderRoundTrip(t *testing.T) {
+	files, err := Render(testSite())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dump := os.Getenv("EASYIMS_RENDER_DUMP")
+	for _, f := range files {
+		if strings.Contains(f.Content, "[[") && strings.HasSuffix(f.Path, ".cfg") && !strings.Contains(f.Path, "route/") && strings.Contains(f.Content, "[[.") {
+			t.Errorf("%s: unrendered template action", f.Path)
+		}
+		masked, found := configengine.Mask(f.Component, f.Path, f.Content)
+		if masked != f.Content || len(found) != 0 {
+			t.Errorf("%s: rendered content does not survive masking unchanged (found %v)", f.Path, found)
+		}
+		if dump != "" {
+			p := filepath.Join(dump, f.Path)
+			_ = os.MkdirAll(filepath.Dir(p), 0o755)
+			_ = os.WriteFile(p, []byte(f.Content), 0o644)
+		}
+	}
+}
+
+func TestValidate(t *testing.T) {
+	s := testSite()
+	s.PCSCF.IP = "0.0.0.0"
+	s.Normalize()
+	if err := s.Validate(); err == nil {
+		t.Fatal("wildcard address accepted")
+	}
+	s = Defaults()
+	s.Normalize()
+	if err := s.Validate(); err == nil {
+		t.Fatal("missing P-CSCF address accepted")
+	}
+}
+
+func TestSpliceHosts(t *testing.T) {
+	block := HostsBlock(testSite())
+	in := "127.0.0.1 localhost\n"
+	once := SpliceHosts(in, block)
+	twice := SpliceHosts(once, block)
+	if once != twice {
+		t.Fatalf("splice is not idempotent:\n%s\n---\n%s", once, twice)
+	}
+	if !strings.HasPrefix(once, in) {
+		t.Fatal("existing entries changed")
+	}
+}
+
+func TestZoneSerial(t *testing.T) {
+	s := testSite()
+	s.Normalize()
+	z := renderZone(s, s.Domain)
+	now := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	first := withSerial(z, "", now)
+	if !strings.Contains(first, "2026121001 ; serial") {
+		t.Fatalf("first serial:\n%s", first)
+	}
+	if again := withSerial(z, first, now); again != first {
+		t.Fatal("serial changed without a content change")
+	}
+	s.SCSCF.Port = 6070
+	bumped := withSerial(renderZone(s, s.Domain), first, now)
+	if !strings.Contains(bumped, "2026121002 ; serial") {
+		t.Fatalf("serial not bumped:\n%s", bumped)
+	}
+}
+
+func TestHostsModes(t *testing.T) {
+	s := testSite()
+	if b := HostsBlock(s); b != "" {
+		t.Fatalf("bind mode with all names in zones should need no hosts entries, got:\n%s", b)
+	}
+	s.Rx.PeerFQDN = "pcrf.localdomain"
+	if b := HostsBlock(s); !strings.Contains(b, "pcrf.localdomain") || strings.Contains(b, "pcscf.") {
+		t.Fatalf("bind mode should list only out-of-zone names, got:\n%s", b)
+	}
+	s.DNS.Mode = "hosts"
+	if b := HostsBlock(s); !strings.Contains(b, "hss.") {
+		t.Fatalf("hosts mode should list every name, got:\n%s", b)
+	}
+	in := "127.0.0.1 localhost\n"
+	with := SpliceHosts(in, HostsBlock(s))
+	if got := SpliceHosts(with, ""); got != in {
+		t.Fatalf("removing the block left:\n%q", got)
+	}
+}

@@ -10,12 +10,22 @@ export type Setting = Schemas['Setting']
 export type Review = Schemas['Review']
 export type FileChange = Schemas['FileChange']
 export type Job = Schemas['Job']
+export type JobEvent = Schemas['Event']
+export type JobFile = Schemas['ChangedFile']
+export type JobFileContent = Schemas['ChangedFileContent']
+export type JobStats = Schemas['Stats']
 export type ServiceInfo = Schemas['ServiceInfo']
 export type JournalEntry = Schemas['JournalEntry']
 export type AuditRecord = Schemas['Record']
 export type User = Schemas['User']
 export type Role = Schemas['Role']
 export type RevisionMeta = Schemas['RevisionMeta']
+export type Change = Schemas['Change']
+export type CatalogEntry = Schemas['Entry']
+export type CatalogDocs = Schemas['CatalogDocs']
+export type FileCatalog = Schemas['FileCatalog']
+export type UnsetItem = Schemas['UnsetItem']
+export type ModuleState = Schemas['ModuleState']
 
 let csrfToken = ''
 export function setCsrf(token: string | undefined) {
@@ -33,11 +43,16 @@ export class ApiError extends Error {
   }
 }
 
+/** appHeaders adds what the app sends with a session request: the CSRF token on writes. */
+export function appHeaders(method: string, headers: Headers) {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrfToken) {
+    headers.set('X-CSRF-Token', csrfToken)
+  }
+}
+
 const csrf: Middleware = {
   onRequest({ request }) {
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && csrfToken) {
-      request.headers.set('X-CSRF-Token', csrfToken)
-    }
+    appHeaders(request.method, request.headers)
     return request
   },
 }

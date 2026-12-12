@@ -5,7 +5,7 @@ package configengine
 type Component struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
-	Group string `json:"group"` // ims | hss | media | data | host
+	Group string `json:"group"` // ims | hss | media | data | host | monitoring
 	// Root is a directory whose files are managed (walked recursively).
 	Root string `json:"root,omitempty"`
 	// Files are additional managed files (absolute paths).
@@ -21,6 +21,9 @@ type Component struct {
 	Validator     string   `json:"validator,omitempty"`
 	Entry         string   `json:"entry,omitempty"`
 	ValidatorArgs []string `json:"-"`
+	// ValidateRoot is the directory the validator stages, for a component
+	// that lists single files rather than a Root of its own.
+	ValidateRoot string `json:"-"`
 }
 
 // DefaultComponents follows the layout of the reference server (VM 103,
@@ -30,6 +33,7 @@ func DefaultComponents() []Component {
 		return Component{
 			Name: role, Title: title, Group: "ims",
 			Root:  "/etc/kamailio_" + role,
+			Files: []string{"/etc/systemd/system/kamailio-" + role + ".service"},
 			Units: []string{"kamailio-" + role + ".service"}, Apply: "restart",
 			Disruptive: disruptive,
 			Validator:  "kamailio", Entry: "kamailio_" + role + ".cfg",
@@ -41,8 +45,9 @@ func DefaultComponents() []Component {
 		kam("scscf", "S-CSCF", "Restarting the S-CSCF loses in-memory registrations unless usrloc persists them; calls in setup may fail."),
 		{
 			Name: "pyhss", Title: "HSS (pyHSS)", Group: "hss",
-			Root:  "/etc/pyhss",
-			Files: []string{"/opt/pyhss/config.yaml", "/opt/pyhss/default_ifc.xml", "/opt/pyhss/default_sh_user_data.xml"},
+			Root: "/etc/pyhss",
+			Files: []string{"/opt/pyhss/default_ifc.xml", "/opt/pyhss/default_sh_user_data.xml",
+				"/etc/systemd/system/pyhss-hss.service", "/etc/systemd/system/pyhss-diameter.service", "/etc/systemd/system/pyhss-api.service"},
 			Units: []string{"pyhss-hss.service", "pyhss-diameter.service", "pyhss-api.service"}, Apply: "restart",
 			Disruptive: "Restarting the HSS drops Diameter peers until they reconnect.",
 			Validator:  "yaml", Entry: "config.yaml",
@@ -66,9 +71,64 @@ func DefaultComponents() []Component {
 			Units: []string{"redis-server.service"}, Apply: "restart",
 		},
 		{
+			Name: "dns", Title: "DNS (BIND)", Group: "host",
+			Root:  "/etc/bind",
+			Files: []string{"/etc/systemd/resolved.conf.d/easyims-dns.conf"},
+			Units: []string{"named.service"}, Apply: "reload",
+			Disruptive: "BIND reloads its zones; name lookups continue.",
+			Validator:  "named-checkconf", Entry: "named.conf",
+		},
+		{
 			Name: "hosts", Title: "Hosts file", Group: "host",
 			Files: []string{"/etc/hosts"},
 			Apply: "none",
+		},
+		// Host time: EasyIMS's own chrony files, written by the time
+		// settings page; Ubuntu's chrony.conf and pool file are not edited.
+		{
+			Name: "chrony", Title: "Host time (chrony)", Group: "host",
+			Files: []string{"/etc/chrony/sources.d/easyims.sources", "/etc/chrony/conf.d/easyims.conf"},
+			Units: []string{"chrony.service"}, Apply: "restart",
+			Disruptive: "chrony restarts and re-synchronises the clock; calls and registrations are not affected.",
+			Validator:  "chrony", Entry: "chrony.conf", ValidateRoot: "/etc/chrony",
+		},
+		// Monitoring (ADR-0019): Prometheus, its exporters' options and the
+		// pyHSS metric service.
+		{
+			Name: "monitoring", Title: "Monitoring (Prometheus)", Group: "monitoring",
+			Root: "/etc/prometheus",
+			Files: []string{"/etc/default/prometheus", "/etc/default/prometheus-node-exporter",
+				"/etc/default/prometheus-mysqld-exporter", "/etc/default/prometheus-redis-exporter",
+				"/etc/systemd/system/pyhss-metric.service"},
+			Units: []string{"pyhss-metric.service", "prometheus-node-exporter.service", "prometheus-mysqld-exporter.service",
+				"prometheus-redis-exporter.service", "prometheus.service"},
+			Apply:      "restart",
+			Disruptive: "Metrics are not collected for a few seconds; calls and registrations are not affected.",
+			Validator:  "promtool", Entry: "prometheus.yml",
+		},
+		{
+			Name: "asterisk", Title: "PSTN gateway (Asterisk)", Group: "pstn",
+			Root:       "/etc/asterisk",
+			Files:      []string{"/etc/systemd/system/asterisk.service.d/easyims.conf"},
+			Units:      []string{"asterisk.service"},
+			Apply:      "reload",
+			Disruptive: "A reload keeps calls up. After a modules.conf or rtp.conf change the gateway restarts, which drops PSTN and short-code calls.",
+		},
+		{
+			Name: "smsc", Title: "SMSC (VectorCore SMSC)", Group: "sms",
+			Root:       "/etc/vectorcore-smsc",
+			Files:      []string{"/etc/systemd/system/vectorcore-smsc.service"},
+			Units:      []string{"vectorcore-smsc.service"},
+			Apply:      "restart",
+			Disruptive: "Restarting the SMSC delays SMS for a few seconds; queued messages are kept and sent after it starts.",
+			Validator:  "vectorcore-smsc", Entry: "smsc.yaml",
+		},
+		{
+			Name: "grafana", Title: "Dashboards (Grafana)", Group: "monitoring",
+			Root:       "/etc/grafana",
+			Units:      []string{"grafana-server.service"},
+			Apply:      "restart",
+			Disruptive: "Dashboards are unavailable for a few seconds.",
 		},
 	}
 }

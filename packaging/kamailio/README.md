@@ -1,0 +1,159 @@
+# P-CSCF Kamailio modules
+
+EasyIMS runs Ubuntu's Kamailio packages, except for four P-CSCF modules it
+rebuilds from upstream master: `ims_ipsec_pcscf`, `ims_usrloc_pcscf`,
+`ims_registrar_pcscf` and `ims_qos`.
+
+## Why
+
+Ubuntu 26.04 ships Kamailio 6.0.5 (January 2026). Its `ims_ipsec_pcscf`:
+
+- re-offers the SPIs of the tunnel in use when it re-authenticates a UE, so
+  the UE cannot install the new SA set and the REGISTER fails (on VM 110:
+  sipp_ipsec "File exists");
+- stores a 401 tunnel's parameters, and subscribes to the contact's expiry to
+  remove it, only when the UE's REGISTER came from port 5060. Nothing requires
+  a UE to use 5060; for the others SAs and SPI pairs leak, and once
+  `ipsec_max_connections` pairs are gone every REGISTER gets 503 (Create ipsec
+  failed). Its only general clean-up, `ipsec_reconfig()`, wipes all IPsec
+  state when a REGISTER arrives while no contact is stored at all: it hides
+  the leak in a lab and never runs on a P-CSCF in service.
+
+Upstream fixed this and the rest of the tunnel life cycle on master only
+(none of it is in 6.0.x or 6.1.x):
+
+| commit | fix |
+|---|---|
+| cc2d733d92 | remove the port 5060 requirement |
+| b04b4f15be | free the leaked `ipsec_t` in `ipsec_create()` |
+| 3a6d0181ce | keep the registered tunnel until the new one is used (TS 33.203 7.4) |
+| 2e5ff09367 | keep the P-CSCF's SPIs apart from the UE's (TS 33.203 7.2) |
+| 3f7c9c6a91 | restore the tunnels after a restart |
+| 817e5f3e59 | `ipsec_forward()` for local requests to a UE |
+| c34c075200 | AES-GCM and AES-GMAC (TS 33.203) |
+
+The new tunnel handling changes structures `ims_usrloc_pcscf` shares with
+`ims_registrar_pcscf` and `ims_qos`, so all four come from the same upstream
+commit. They also carry the double-free and bounds fixes released in 6.0.6+.
+`ims_qos_npn` uses the same structures and is not rebuilt: the P-CSCF does
+not load it, and it must not be loaded.
+
+## Also: no secrets in the log
+
+The same build compiles Ubuntu's own `ims_auth` and `auth` with
+`patches/0003` and `0004`: `ims_auth` logged the expected digest response and
+HA1 at INFO on every REGISTER (for SIP-digest subscribers HA1 is the password
+equivalent), and at DEBUG also XRES and CK; `auth` logged HA1 at DEBUG. The
+patched modules log the outcome only. The S-CSCF's and P-CSCF's `mpath` list
+EasyIMS's directory first.
+
+## Also: cdp's peer socket race
+
+The same build also compiles Ubuntu's own `cdp` with `patches/0005`,
+upstream's fix 7cfedf9223 (master; 55b8ad8594 on the 6.0 branch, in no
+release Ubuntu ships yet). The cdp timer process connects to a Diameter peer
+and passes the socket to the peer's receiver process, which sends the CER.
+6.0.5's timer then stored its own descriptor number in the shared peer too;
+when the receiver had already stored its own, the CER went to
+`getsockname()` with the timer's number ("I_Snd_CER(): Error on finding local
+host address > Socket operation on non-socket"), was not sent, and the peer
+was connected again. On VM 110 that happened on a few in 1000 CSCF starts,
+towards the HSS and the PCRF. All three CSCFs load this `cdp`: their `mpath`
+lists EasyIMS's directory first.
+
+## Also: nghttp2, for the PCF's N5 notifications
+
+With N5 on, the PCF sends the P-CSCF its notifications for an application
+session: `POST {notifUri}/terminate` when the UE's PDU session ends, and
+`POST {notifUri}/notify` for subscribed events (TS 29.514 5.5.1). The
+P-CSCF answers them with Kamailio's `nghttp2` module, which Ubuntu does not
+package. The same build compiles it from Ubuntu's 6.0.5 source with three
+upstream fixes (master only, in no release Ubuntu ships yet):
+
+| patch | commit | fix |
+|---|---|---|
+| 0006 | bcfe1d1538 | serve cleartext HTTP/2 with prior knowledge (h2c) when no TLS key is set: 6.0.5 only accepted TLS with ALPN, and SBI peers such as the Open5GS PCF use `http://` |
+| 0007 | 2397e1eeb0 | no second (default 204) response after the script replied |
+| 0008 | a081e8795e | `nghttp2_reply()` outside its event route, or twice, returns an error instead of crashing or corrupting the stream |
+
+It links `libnghttp2` and `libevent`/`libevent_openssl`; the build script
+installs those runtime libraries (`libnghttp2-14`, `libevent-2.1-7t64`,
+`libevent-openssl-2.1-7t64`) as wanted packages, so the clean-up of the
+build dependencies keeps them. Only a P-CSCF with N5 on loads the module.
+
+## Also: the whole `ipsec_forward()` flags value
+
+`patches/0009` (EasyIMS's own; upstream master has the same code): the
+wrappers of `ipsec_create()` and `ipsec_forward()` read their flags
+parameter, an unsigned int, through a char pointer, so the module got the
+first byte sign-extended. The P-CSCF's `IPSEC_FORWARD_FLAGS` 897 arrived as
+0xffffff81 (seen on VM 110): the flags the module knows were right only
+because 0x81 has its top bit set. With the patch the module gets 0x381, the
+same flags as before.
+
+## Also: the S-CSCF's reg-event Contact
+
+`patches/0010` (EasyIMS's own) builds Ubuntu's `ims_registrar_scscf` so its
+200 OK to a reg-event SUBSCRIBE carries the S-CSCF's own URI (`scscf_name`)
+as Contact instead of the subscribed IMPU. TS 24.229 5.4.2.1.1 step 3 allows
+it, and the module already used that URI for its NOTIFYs. With the IMPU as
+remote target, the UE's and the P-CSCF's in-dialog SUBSCRIBEs (refresh,
+un-SUBSCRIBE) were routed through the home domain to the I-CSCF, which has
+no dialog state; once the IMPU was de-registered it relayed them to itself
+until Max-Forwards ran out. It is built against Ubuntu's own
+`ims_usrloc_scscf` sources, so it matches the installed `ims_usrloc_scscf`.
+
+## Build and install (on the target, at install time)
+
+EasyIMS owns these components: users never upgrade them themselves, and
+nothing compiled is shipped. `install.sh` (and `scripts/dev-deploy.sh`) runs
+`build-pcscf-modules.sh` on the host, which:
+
+1. adds a deb-src entry for this run and downloads Ubuntu's source package of
+   the installed `kamailio` version (apt checks it against the signed Sources
+   index);
+2. installs the few build dependencies it needs, and removes again the ones
+   it added once done;
+3. replaces the four P-CSCF modules' `.c` and `.h` files with the vendored
+   upstream ones in `upstream/` and applies `patches/` (master code 6.0.5's
+   core does not offer yet: the Min-Requested-Bandwidth AVP codes and
+   `get_body_str()`, copied from upstream; then `ims_auth`, `auth`, `cdp`,
+   `nghttp2` and `ims_registrar_scscf`);
+4. configures the tree the way Ubuntu's `debian/rules` does and builds the
+   nine modules, so they get the core's exact version string and compile
+   flags, which Kamailio checks at load time; the build stops if either
+   differs from the installed core's;
+5. installs them with upstream's `ims_usrloc_pcscf-create.sql` and
+   `BUILD_INFO` to `/usr/lib/easyims/kamailio`, all together (the P-CSCF
+   modules share structures), and holds the kamailio packages: an upgraded
+   core would refuse them.
+
+A rerun with the same kamailio version and inputs keeps the installed build.
+Every CSCF's `mpath` lists that directory first; without it Ubuntu's modules
+load. The agent's prerequisites list shows which build is loaded.
+
+On VM 110 (Ubuntu 26.04, kamailio 6.0.5-1ubuntu1) the build takes about two
+minutes, and its code and data sections are byte-identical to the build the
+VoLTE tests ran against.
+
+## Restarts
+
+Upstream's `pcscf_location` is table version 10 (Ubuntu's is 7).
+`pcscf-location-reset`, run before every P-CSCF start, gives the table the
+layout of the modules that will load (recreating it on a mismatch: the UEs
+register again). With EasyIMS's modules it keeps the stored contacts:
+`ims_usrloc_pcscf` (db_mode 1) reloads them, `ims_ipsec_pcscf` takes their
+IPsec tunnels over, and the P-CSCF config refills its in-memory IPsec client
+list from the table (`event_route[core:worker-one-init]`). UEs stay registered
+and reachable across a P-CSCF restart or configuration change. With Ubuntu's
+modules, which flush every tunnel at start, the table starts empty.
+
+## Updating
+
+To take newer upstream fixes: `vendor-upstream.sh <commit>` refreshes
+`upstream/`; check `patches/` still apply, deploy to the dev VM (the build
+runs there), run the VoLTE tests (registration, re-authentication, two-way
+calls, a P-CSCF restart between registration and calls, SA drain), release.
+A new Ubuntu kamailio version needs the same tests; the installer builds for
+whatever version it installs. Drop all of this once a Kamailio release that
+Ubuntu ships contains the commits above.

@@ -81,7 +81,7 @@ type FileWriteBatchResponse struct {
 // ValidateRequest runs an allow-listed native validator against a staged
 // copy of a component's files with draft overlays applied.
 type ValidateRequest struct {
-	// Validator is one of: kamailio, named-checkconf, named-checkzone, nft, systemd-analyze, yaml.
+	// Validator is one of: kamailio, named-checkconf, named-checkzone, nft, promtool, systemd-analyze, yaml, chrony.
 	Validator string `json:"validator"`
 	// Root is the component's config directory (copied into the stage).
 	Root string `json:"root"`
@@ -89,6 +89,9 @@ type ValidateRequest struct {
 	Entry string `json:"entry"`
 	// Overlay maps paths relative to Root to draft content.
 	Overlay map[string]string `json:"overlay,omitempty"`
+	// Remove lists paths relative to Root the change deletes: they are left
+	// out of the staged copy.
+	Remove []string `json:"remove,omitempty"`
 	// Args are validator-specific extra arguments (validated per validator).
 	Args []string `json:"args,omitempty"`
 	// Secrets are substituted into the staged copy, like FileWriteBatchRequest.
@@ -121,18 +124,18 @@ type UnitsRequest struct {
 
 // UnitStatus is a systemd unit's state.
 type UnitStatus struct {
-	Name           string    `json:"name"`
-	Description    string    `json:"description"`
-	LoadState      string    `json:"load_state"`
-	ActiveState    string    `json:"active_state"`
-	SubState       string    `json:"sub_state"`
-	UnitFileState  string    `json:"unit_file_state"`
-	MainPID        uint32    `json:"main_pid"`
-	ActiveSince    time.Time `json:"active_since,omitzero"`
-	NRestarts      uint32    `json:"n_restarts"`
-	MemoryCurrent  uint64    `json:"memory_current"`
-	FragmentPath   string    `json:"fragment_path"`
-	CanReload      bool      `json:"can_reload"`
+	Name          string    `json:"name"`
+	Description   string    `json:"description"`
+	LoadState     string    `json:"load_state"`
+	ActiveState   string    `json:"active_state"`
+	SubState      string    `json:"sub_state"`
+	UnitFileState string    `json:"unit_file_state"`
+	MainPID       uint32    `json:"main_pid"`
+	ActiveSince   time.Time `json:"active_since,omitzero"`
+	NRestarts     uint32    `json:"n_restarts"`
+	MemoryCurrent uint64    `json:"memory_current"`
+	FragmentPath  string    `json:"fragment_path"`
+	CanReload     bool      `json:"can_reload"`
 }
 
 // UnitsResponse lists unit states.
@@ -177,10 +180,300 @@ type HostInfo struct {
 	MemAvailable  uint64  `json:"mem_available"`
 	CPUs          int     `json:"cpus"`
 	AgentVersion  string  `json:"agent_version"`
+	// Interfaces are the host's network interfaces and their addresses.
+	Interfaces []HostInterface `json:"interfaces"`
+}
+
+// HostInterface is a network interface.
+type HostInterface struct {
+	Name      string   `json:"name"`
+	Up        bool     `json:"up"`
+	Loopback  bool     `json:"loopback"`
+	MAC       string   `json:"mac,omitempty"`
+	MTU       int      `json:"mtu"`
+	Addresses []string `json:"addresses"` // CIDR notation
 }
 
 // Error is the agent's error body.
 type Error struct {
 	Error string `json:"error"`
 	Code  string `json:"code,omitempty"` // forbidden | not_found | conflict | invalid | failed
+}
+
+// DBProvisionRequest creates a MariaDB database and an account for a
+// component and loads allow-listed schemas. It is idempotent.
+type DBProvisionRequest struct {
+	Database string `json:"database"`
+	User     string `json:"user"`
+	Password string `json:"password"`
+	// Schemas are Kamailio schema names (e.g. "standard", "ims_usrloc_pcscf")
+	// loaded from /usr/share/kamailio/mysql/<name>-create.sql when their
+	// tables don't exist yet.
+	Schemas []string `json:"schemas,omitempty"`
+	// Seed rows for allow-listed tables, inserted when the table is empty.
+	Seed []DBSeed `json:"seed,omitempty"`
+	// Fixups name fixed repairs built into the agent (see agent/dbfixups.go),
+	// run after the schemas load; unknown names are refused.
+	Fixups []string `json:"fixups,omitempty"`
+	// MaxConnections raises MariaDB's live connection limit to at least
+	// this (the setting file makes it stick across restarts).
+	MaxConnections int `json:"max_connections,omitempty"`
+}
+
+// DBSeed is rows for one table.
+type DBSeed struct {
+	Table   string     `json:"table"`
+	Columns []string   `json:"columns"`
+	Rows    [][]string `json:"rows"`
+}
+
+// DBProvisionResponse reports what was done.
+type DBProvisionResponse struct {
+	Created       bool     `json:"created"`
+	LoadedSchemas []string `json:"loaded_schemas"`
+	SeededTables  []string `json:"seeded_tables"`
+}
+
+// Prerequisite is one installed-software check.
+type Prerequisite struct {
+	Name      string `json:"name"`
+	Installed bool   `json:"installed"`
+	Detail    string `json:"detail,omitempty"`
+	// Group is set for optional parts: "monitoring" (needed only with
+	// monitoring on).
+	Group string `json:"group,omitempty" required:"false"`
+}
+
+// PrereqMonitoring marks the monitoring stack's prerequisites.
+const PrereqMonitoring = "monitoring"
+
+// PrereqPSTN marks the PSTN gateway's prerequisites.
+const PrereqPSTN = "pstn"
+
+// PrereqSMSC marks the built-in SMSC's prerequisites.
+const PrereqSMSC = "smsc"
+
+// AsteriskRequest is a read-only query of the PSTN gateway: one of the
+// agent's fixed commands, with an optional object name.
+type AsteriskRequest struct {
+	Command string `json:"command"`
+	Arg     string `json:"arg,omitempty"`
+}
+
+// AsteriskResponse is the CLI output, with password lines removed.
+type AsteriskResponse struct {
+	Output string `json:"output"`
+}
+
+// NetAddr is one address on a link.
+type NetAddr struct {
+	CIDR    string `json:"cidr"`
+	Family  int    `json:"family"`  // 4 or 6
+	Scope   string `json:"scope"`   // global, link, host
+	Dynamic bool   `json:"dynamic"` // from DHCP or SLAAC (has a lifetime)
+}
+
+// NetStats are a link's counters.
+type NetStats struct {
+	RxBytes   uint64 `json:"rx_bytes"`
+	TxBytes   uint64 `json:"tx_bytes"`
+	RxPackets uint64 `json:"rx_packets"`
+	TxPackets uint64 `json:"tx_packets"`
+	RxErrors  uint64 `json:"rx_errors"`
+	TxErrors  uint64 `json:"tx_errors"`
+	RxDropped uint64 `json:"rx_dropped"`
+	TxDropped uint64 `json:"tx_dropped"`
+}
+
+// NetLink is a live link.
+type NetLink struct {
+	Index     int       `json:"index"`
+	Name      string    `json:"name"`
+	Kind      string    `json:"kind"` // netlink type: device, dummy, vlan, bridge, bond, veth, ...
+	MAC       string    `json:"mac"`
+	PermMAC   string    `json:"perm_mac"`
+	MTU       int       `json:"mtu"`
+	Up        bool      `json:"up"`         // administratively up
+	OperState string    `json:"oper_state"` // kernel operstate
+	Master    string    `json:"master"`
+	Parent    string    `json:"parent"`
+	VLANID    int       `json:"vlan_id"`
+	Speed     int       `json:"speed_mbps"`
+	Setup     string    `json:"setup"` // networkd setup state: configured, unmanaged, failed, ...
+	Addresses []NetAddr `json:"addresses"`
+	Stats     NetStats  `json:"stats"`
+}
+
+// NetRoute is a live route.
+type NetRoute struct {
+	Destination string `json:"destination"`
+	Gateway     string `json:"gateway"`
+	Interface   string `json:"interface"`
+	Source      string `json:"source"`
+	Metric      int    `json:"metric"`
+	Table       int    `json:"table"`
+	Protocol    string `json:"protocol"`
+	Scope       string `json:"scope"`
+	Family      int    `json:"family"`
+}
+
+// NetState is the host's live network state.
+type NetState struct {
+	Links  []NetLink  `json:"links"`
+	Routes []NetRoute `json:"routes"`
+	// Netplan is `netplan get all` output while netplan is still in charge.
+	Netplan      string   `json:"netplan"`
+	NetplanFiles []string `json:"netplan_files"`
+	// Owned is true once EasyIMS has taken over the network configuration.
+	Owned bool `json:"owned"`
+	// ManagedFiles are the 05-easyims-* files present now.
+	ManagedFiles []NetFile `json:"managed_files"`
+	Pending      *NetTx    `json:"pending,omitempty"`
+	// Firewall is the EasyIMS ruleset file's content ("" if none).
+	Firewall       string        `json:"firewall"`
+	FirewallActive bool          `json:"firewall_active"`
+	OtherFirewalls []string      `json:"other_firewalls"`
+	Listeners      []NetListener `json:"listeners"`
+}
+
+// NetListener is a listening socket.
+type NetListener struct {
+	Proto   string `json:"proto"`
+	Address string `json:"address"`
+	Port    int    `json:"port"`
+	Process string `json:"process"`
+}
+
+// NetFile is one networkd file, by base name.
+type NetFile struct {
+	Name    string `json:"name"`
+	Content string `json:"content"`
+}
+
+// NetApplyRequest applies a network change with automatic rollback.
+type NetApplyRequest struct {
+	Files       []NetFile `json:"files"`       // the complete new set of 05-easyims-* files
+	Delete      []string  `json:"delete"`      // virtual links to delete first
+	Reconfigure []string  `json:"reconfigure"` // links to reconfigure
+	Takeover    bool      `json:"takeover"`    // move netplan aside on commit
+	TimeoutSec  int       `json:"timeout_sec"` // rollback deadline
+	Meta        string    `json:"meta"`        // opaque, kept with the transaction (the model)
+	Summary     string    `json:"summary"`
+	// Firewall is the new nftables ruleset: nil leaves it alone, "" removes it.
+	Firewall *string `json:"firewall,omitempty"`
+}
+
+// NetTx is a network transaction.
+type NetTx struct {
+	ID       string    `json:"id"`
+	Status   string    `json:"status"` // pending, committed, rolled_back, failed
+	Reason   string    `json:"reason,omitempty"`
+	Summary  string    `json:"summary"`
+	Takeover bool      `json:"takeover"`
+	Created  time.Time `json:"created"`
+	Deadline time.Time `json:"deadline"`
+	Finished time.Time `json:"finished,omitzero"`
+	Meta     string    `json:"meta,omitempty"`
+	// Links are link states right after apply; Errors are networkd journal errors since apply.
+	Links  []NetLink `json:"links,omitempty"`
+	Errors []string  `json:"errors,omitempty"`
+}
+
+// KamailioRPCRequest calls a read-only RPC method of one Kamailio role.
+type KamailioRPCRequest struct {
+	Role   string `json:"role"` // pcscf | icscf | scscf
+	Method string `json:"method"`
+	Params []any  `json:"params,omitempty"`
+}
+
+// RtpengineRequest sends a read-only ng command (ping, statistics, list).
+type RtpengineRequest struct {
+	Command string `json:"command"`
+}
+
+// IPsecRequest asks for the P-CSCF's IPsec security associations: those
+// whose selector has one of Addresses on a port of Ports.
+type IPsecRequest struct {
+	Addresses []string `json:"addresses"` // the P-CSCF's addresses towards UEs
+	// Ports are its protected client and server ports. ims_ipsec_pcscf
+	// gives each UE its own pair, from the configured port up to
+	// ipsec_max_connections of them.
+	Ports []PortSpan `json:"ports"`
+}
+
+// PortSpan is a range of ports, both ends included.
+type PortSpan struct {
+	From int `json:"from"`
+	To   int `json:"to"`
+}
+
+// IPsecCounts counts security associations. It never carries keys,
+// addresses or SPIs.
+type IPsecCounts struct {
+	// UEs is the number of distinct UE addresses with an SA to the P-CSCF.
+	UEs int `json:"ues"`
+	// SAs is Inbound + Outbound.
+	SAs      int `json:"sas"`
+	Inbound  int `json:"inbound"`
+	Outbound int `json:"outbound"`
+	// Total is every SA on the host, the P-CSCF's or not.
+	Total int `json:"total"`
+}
+
+// TimeState is the host's clock: chrony's state, EasyIMS's chrony files,
+// timezone and hostname.
+type TimeState struct {
+	Hostname       string        `json:"hostname"`
+	Timezone       string        `json:"timezone"`
+	Synchronized   bool          `json:"synchronized"`
+	ChronyActive   bool          `json:"chrony_active"`
+	UbuntuPools    bool          `json:"ubuntu_pools" doc:"Ubuntu's NTS pool file is in use"`
+	EasyIMSSources string        `json:"easyims_sources"`
+	EasyIMSConf    string        `json:"easyims_conf"`
+	Tracking       *TimeTracking `json:"tracking,omitempty"`
+	Sources        []TimeSource  `json:"sources"`
+}
+
+// TimeTracking is chronyc tracking.
+type TimeTracking struct {
+	RefID          string    `json:"ref_id"`
+	Reference      string    `json:"reference"`
+	Stratum        int       `json:"stratum"`
+	RefTime        time.Time `json:"ref_time,omitzero"`
+	Offset         float64   `json:"offset" doc:"Seconds the system clock is off (positive: fast)"`
+	RMSOffset      float64   `json:"rms_offset"`
+	Frequency      float64   `json:"frequency" doc:"ppm"`
+	Skew           float64   `json:"skew" doc:"ppm"`
+	RootDelay      float64   `json:"root_delay"`
+	RootDispersion float64   `json:"root_dispersion"`
+	UpdateInterval float64   `json:"update_interval"`
+	Leap           string    `json:"leap"`
+}
+
+// TimeSource is one chronyc sources line.
+type TimeSource struct {
+	Name    string  `json:"name"`
+	Address string  `json:"address"`
+	Mode    string  `json:"mode"`  // ^ server, = peer, # local clock
+	State   string  `json:"state"` // * selected, + combined, - not combined, ? unusable, x falseticker, ~ too variable
+	Stratum int     `json:"stratum"`
+	Poll    int     `json:"poll"`
+	Reach   string  `json:"reach"`
+	LastRx  int64   `json:"last_rx"`
+	Offset  float64 `json:"offset"`
+	Error   float64 `json:"error"`
+	NTS     bool    `json:"nts"`
+}
+
+// TimeApplyRequest replaces EasyIMS's chrony files.
+type TimeApplyRequest struct {
+	Sources     string `json:"sources"` // sources.d/easyims.sources
+	Conf        string `json:"conf"`    // conf.d/easyims.conf
+	UbuntuPools bool   `json:"ubuntu_pools"`
+}
+
+// HostSettingsRequest changes the timezone and/or hostname.
+type HostSettingsRequest struct {
+	Timezone string `json:"timezone,omitempty"`
+	Hostname string `json:"hostname,omitempty"`
 }

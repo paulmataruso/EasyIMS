@@ -34,12 +34,24 @@ var allowedPathPrefixes = []string{
 	"/etc/chrony/",
 	"/etc/nftables.d/easyims.nft",
 	"/etc/systemd/network/",
+	"/etc/systemd/resolved.conf.d/easyims-dns.conf",
 	"/etc/systemd/system/",
+	// Monitoring (ADR-0019).
+	"/etc/prometheus/",
+	"/etc/default/prometheus",
+	"/etc/default/prometheus-node-exporter",
+	"/etc/default/prometheus-mysqld-exporter",
+	"/etc/default/prometheus-redis-exporter",
+	"/etc/grafana/",
+	// The PSTN gateway (research note 14).
+	"/etc/asterisk/",
+	// The built-in SMSC (ADR-0027).
+	"/etc/vectorcore-smsc/",
 }
 
 // allowedSystemdUnitFile restricts /etc/systemd/system to EasyIMS-related
 // units and drop-in directories.
-var allowedUnitPrefixes = []string{"easyims", "kamailio", "pyhss", "rtpengine", "mariadb", "redis-server", "named", "bind9", "chrony"}
+var allowedUnitPrefixes = []string{"easyims", "kamailio", "pyhss", "rtpengine", "mariadb", "redis-server", "named", "bind9", "chrony", "asterisk", "vectorcore-smsc"}
 
 // allowedUnitPatterns are glob patterns for units the agent may query and control.
 var allowedUnitPatterns = []string{
@@ -55,6 +67,11 @@ var allowedUnitPatterns = []string{
 	"nftables.service",
 	"systemd-networkd.service",
 	"systemd-resolved.service",
+	"prometheus.service",
+	"prometheus-*-exporter.service",
+	"grafana-server.service",
+	"asterisk.service",
+	"vectorcore-smsc.service",
 }
 
 var errForbidden = errors.New("path is not on the agent allow-list")

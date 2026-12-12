@@ -1,0 +1,14 @@
+[rtpengine]
+# Media address used for RTP (the UE-facing network), and the address
+# advertised in SDP when it differs (NAT): local!advertised.
+interface = [[.Media.IP]][[if .Media.AdvertisedIP]]![[.Media.AdvertisedIP]][[end]]
+# Control socket used by the P-CSCF (fixed in its routing script).
+listen-ng = 127.0.0.1:2223
+tos = [[.Media.TOS]]
+port-min = [[.Media.PortMin]]
+port-max = [[.Media.PortMax]]
+log-level = 5
+[[- if .Metrics.Enabled]]
+# HTTP listener for Prometheus (/metrics), loopback only.
+listen-http = 127.0.0.1:[[.Metrics.Ports.Media]]
+[[- end]]
